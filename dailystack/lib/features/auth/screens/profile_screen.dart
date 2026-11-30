@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/notifications/web_notification_helper.dart';
+import '../../../core/notifications/push_notification_manager.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pwa_install_sheet.dart';
@@ -78,6 +79,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         'theme': _theme.name,
         'textSize': _textSize.name,
         'dailyReminderTime': _reminderTime,
+        'timezone': PushNotificationManager.instance.localTimezone,
         'notifyDailyLesson': _notifyDailyLesson,
         'notifyReviews': _notifyReviews,
         'notifyImportantNews': _notifyImportantNews,

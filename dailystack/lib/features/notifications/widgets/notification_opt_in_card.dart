@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../core/notifications/web_notification_helper.dart';
+import '../../../core/notifications/push_notification_manager.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui.dart';
@@ -27,11 +27,20 @@ class _NotificationOptInCardState extends ConsumerState<NotificationOptInCard> {
   bool _isSnoozed = false;
   bool _checkedSnooze = false;
   bool _isRequesting = false;
+  String _permissionStatus = 'default';
 
   @override
   void initState() {
     super.initState();
     _checkSnooze();
+    _loadPermissionStatus();
+  }
+
+  Future<void> _loadPermissionStatus() async {
+    final status = await PushNotificationManager.instance.getPermissionStatus();
+    if (mounted) {
+      setState(() => _permissionStatus = status);
+    }
   }
 
   Future<void> _checkSnooze() async {
@@ -72,23 +81,26 @@ class _NotificationOptInCardState extends ConsumerState<NotificationOptInCard> {
     final messenger = ScaffoldMessenger.of(context);
     final notifService = ref.read(notificationServiceProvider);
     try {
-      final status = await requestWebNotificationPermission();
-      var registered = false;
-      if (status == 'granted') {
-        final token = await fetchWebFcmToken(promptIfNeeded: false);
-        if (token != null) {
-          try {
-            await notifService.registerDeviceToken(token, platform: 'web');
-            registered = true;
-          } catch (_) {}
-        }
+      final granted = await PushNotificationManager.instance
+          .requestPermissionAndRegister(notifService);
+      final status =
+          await PushNotificationManager.instance.getPermissionStatus();
+      final user = ref.read(currentUserProvider);
+      if (granted && user?.preferences != null) {
+        await PushNotificationManager.instance.syncLocalReminders(
+          user!.preferences!,
+          streakDays: user.streakDays,
+        );
       }
       if (!mounted) return;
-      setState(() => _isRequesting = false);
-      final feedback = registered || status == 'granted'
+      setState(() {
+        _isRequesting = false;
+        _permissionStatus = status;
+      });
+      final feedback = granted || status == 'granted'
           ? 'Rappels activés sur cet appareil !'
           : status == 'denied'
-              ? 'Permission refusée. Autorisez les alertes dans les réglages du navigateur.'
+              ? 'Permission refusée. Autorisez les alertes dans les réglages de votre appareil.'
               : 'Activation annulée.';
       messenger.showSnackBar(SnackBar(content: Text(feedback)));
     } catch (_) {
@@ -98,11 +110,13 @@ class _NotificationOptInCardState extends ConsumerState<NotificationOptInCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (!isWebNotificationSupported || !_checkedSnooze || _isSnoozed) {
+    if (!PushNotificationManager.instance.isSupported ||
+        !_checkedSnooze ||
+        _isSnoozed) {
       return const SizedBox.shrink();
     }
 
-    final permission = webNotificationPermission;
+    final permission = _permissionStatus;
     if (permission == 'granted') {
       return const SizedBox.shrink();
     }

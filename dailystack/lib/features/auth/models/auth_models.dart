@@ -7,6 +7,7 @@ class UserPreferences {
   final TextSizePreference textSize;
   final int currentLevel;
   final String dailyReminderTime;
+  final String timezone;
   final bool notifyDailyLesson;
   final bool notifyReviews;
   final bool notifyImportantNews;
@@ -17,6 +18,7 @@ class UserPreferences {
     required this.textSize,
     this.currentLevel = 1,
     required this.dailyReminderTime,
+    this.timezone = 'UTC',
     required this.notifyDailyLesson,
     required this.notifyReviews,
     required this.notifyImportantNews,
@@ -35,6 +37,7 @@ class UserPreferences {
       ),
       currentLevel: json['currentLevel'] as int? ?? 1,
       dailyReminderTime: json['dailyReminderTime'] as String? ?? '06:00:00',
+      timezone: json['timezone'] as String? ?? 'UTC',
       notifyDailyLesson: json['notifyDailyLesson'] as bool? ?? true,
       notifyReviews: json['notifyReviews'] as bool? ?? true,
       notifyImportantNews: json['notifyImportantNews'] as bool? ?? true,
@@ -47,6 +50,7 @@ class UserPreferences {
         'textSize': textSize.name,
         'currentLevel': currentLevel,
         'dailyReminderTime': dailyReminderTime,
+        'timezone': timezone,
         'notifyDailyLesson': notifyDailyLesson,
         'notifyReviews': notifyReviews,
         'notifyImportantNews': notifyImportantNews,

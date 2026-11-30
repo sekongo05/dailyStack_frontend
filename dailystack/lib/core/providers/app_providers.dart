@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../network/dio_client.dart';
+import '../notifications/push_notification_manager.dart';
 import '../router/app_router.dart';
 import '../storage/local_database.dart';
 import '../../features/auth/models/auth_models.dart';
@@ -77,5 +78,13 @@ void applyUserPreferences(WidgetRef ref, UserPreferences? prefs) {
     TextSizePreference.MEDIUM => 1.0,
     TextSizePreference.LARGE => 1.15,
   };
+  final user = ref.read(currentUserProvider);
+  PushNotificationManager.instance.syncLocalReminders(
+    prefs,
+    streakDays: user?.streakDays ?? 0,
+  );
+  PushNotificationManager.instance.syncIfAlreadyGranted(
+    ref.read(notificationServiceProvider),
+  );
 }
 
