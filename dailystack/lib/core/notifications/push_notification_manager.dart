@@ -176,6 +176,17 @@ class PushNotificationManager {
     if (androidPlugin != null) {
       granted = (await androidPlugin.requestNotificationsPermission()) ?? false;
     }
+    final iosPlugin = _localNotifications
+        .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>();
+    if (iosPlugin != null) {
+      granted = (await iosPlugin.requestPermissions(
+                alert: true,
+                badge: true,
+                sound: true,
+              )) ??
+          granted;
+    }
 
     if (_firebaseReady) {
       final settings = await FirebaseMessaging.instance.requestPermission(
