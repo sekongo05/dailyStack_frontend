@@ -86,5 +86,9 @@ void applyUserPreferences(WidgetRef ref, UserPreferences? prefs) {
   PushNotificationManager.instance.syncIfAlreadyGranted(
     ref.read(notificationServiceProvider),
   );
+  final localTz = PushNotificationManager.instance.localTimezone;
+  if (localTz != 'UTC' && prefs.timezone != localTz) {
+    ref.read(authServiceProvider).updatePreferences({'timezone': localTz}).catchError((_) => prefs);
+  }
 }
 
