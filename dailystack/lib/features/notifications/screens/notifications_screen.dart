@@ -44,18 +44,6 @@ class NotificationsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _sendTestPush(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final msg = await ref.read(notificationServiceProvider).sendTestPush();
-      if (!context.mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(msg)));
-    } catch (e) {
-      if (!context.mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncList = ref.watch(notificationsListProvider);
@@ -68,11 +56,6 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          TextButton.icon(
-            onPressed: () => _sendTestPush(context, ref),
-            icon: const Icon(Icons.notifications_active_outlined, size: 18),
-            label: const Text('Tester'),
-          ),
           if (unreadItems.isNotEmpty)
             TextButton.icon(
               onPressed: () => _markAllAsRead(context, ref, unreadItems),
