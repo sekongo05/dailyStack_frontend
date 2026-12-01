@@ -68,10 +68,10 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          IconButton(
-            tooltip: 'Tester le push sur cet appareil',
+          TextButton.icon(
             onPressed: () => _sendTestPush(context, ref),
-            icon: const Icon(Icons.notifications_active_outlined, size: 20),
+            icon: const Icon(Icons.notifications_active_outlined, size: 18),
+            label: const Text('Tester'),
           ),
           if (unreadItems.isNotEmpty)
             TextButton.icon(
