@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Couleurs de marque et sémantiques (Option A : Studio Charbon & Indigo).
+/// Couleurs de marque et sémantiques (Charte v2 : Cobalt Profond & Flamme Ambre).
 class AppColors {
   AppColors._();
 
-  // Marque (Indigo franc, zéro néon)
-  static const Color brand = Color(0xFF4F46E5);
-  static const Color brandBright = Color(0xFF6366F1);
-  static const Color brandDark = Color(0xFF4338CA);
-  static const Color brandSoft = Color(0xFFEEF2FF);
+  // Marque (Bleu Cobalt profond & lumineux)
+  static const Color brand = Color(0xFF1D4ED8);
+  static const Color brandBright = Color(0xFF3B82F6);
+  static const Color brandDark = Color(0xFF1E3A8A);
+  static const Color brandSoft = Color(0xFFEFF6FF);
+
+  // Accent Flamme / Énergie quotidienne (Orange vif & Ambre or)
+  static const Color flameGold = Color(0xFFFBBF24);
+  static const Color emblemBgTop = Color(0xFF111C38);
+  static const Color emblemBgBottom = Color(0xFF090F20);
+  static const Color emblemBorder = Color(0xFF1E3A6E);
 
   // Domaines
   static const Color backend = Color(0xFF059669);
@@ -19,7 +25,7 @@ class AppColors {
   static const Color success = Color(0xFF059669);
   static const Color error = Color(0xFFDC2626);
   static const Color warning = Color(0xFFD97706);
-  static const Color streak = Color(0xFFEA580C);
+  static const Color streak = Color(0xFFF97316);
 
   // Neutres clairs (Zinc neutre, net et contrasté)
   static const Color lightBackground = Color(0xFFFAFAFA);

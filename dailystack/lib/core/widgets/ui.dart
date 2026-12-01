@@ -338,7 +338,8 @@ class InlineError extends StatelessWidget {
   }
 }
 
-/// Logo géométrique DailyStack : empilement de couches évoquant la progression quotidienne.
+/// Logo géométrique DailyStack (Charte v2 « Cobalt & Flamme ») :
+/// double strate architecturale Cobalt surmontée d'une flamme quotidienne Ambre/Orange.
 class AppLogo extends StatelessWidget {
   final double size;
 
@@ -354,11 +355,25 @@ class AppLogo extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           borderRadius: radius,
-          color: AppColors.darkSurface,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.emblemBgTop,
+              AppColors.emblemBgBottom,
+            ],
+          ),
           border: Border.all(
-            color: AppColors.darkBorder,
+            color: AppColors.emblemBorder,
             width: 1.2,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.brand.withValues(alpha: 0.18),
+              blurRadius: size * 0.22,
+              offset: Offset(0, size * 0.08),
+            ),
+          ],
         ),
         child: ClipRRect(
           borderRadius: radius,
@@ -377,45 +392,121 @@ class _StackLogoPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final cx = w * 0.5;
 
-    void drawLayer({
+    // Halo subtil derrière la flamme
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          AppColors.streak.withValues(alpha: 0.22),
+          AppColors.brandBright.withValues(alpha: 0.0),
+        ],
+      ).createShader(
+        Rect.fromCircle(center: Offset(cx, h * 0.36), radius: w * 0.34),
+      );
+    canvas.drawCircle(Offset(cx, h * 0.36), w * 0.34, glowPaint);
+
+    void drawChevronLayer({
       required double topY,
       required double halfW,
-      required double halfH,
-      required Paint paint,
+      required double wingDrop,
+      required double thickness,
+      required List<Color> colors,
     }) {
-      final cx = w * 0.5;
+      // Chevron isométrique plein en V inversé / losange sculpté
       final path = Path()
         ..moveTo(cx, topY)
-        ..lineTo(cx + halfW, topY + halfH)
-        ..lineTo(cx, topY + halfH * 2)
-        ..lineTo(cx - halfW, topY + halfH)
+        ..lineTo(cx + halfW, topY + wingDrop)
+        ..lineTo(cx, topY + wingDrop * 2)
+        ..lineTo(cx - halfW, topY + wingDrop)
         ..close();
-      canvas.drawPath(path, paint);
+
+      final rect = Rect.fromLTWH(cx - halfW, topY, halfW * 2, wingDrop * 2 + thickness);
+      final fillPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+        ).createShader(rect);
+      canvas.drawPath(path, fillPaint);
     }
 
-    // Couche inférieure (socle sobre)
-    drawLayer(
-      topY: h * 0.50,
-      halfW: w * 0.30,
-      halfH: h * 0.13,
-      paint: Paint()..color = AppColors.brandDark.withValues(alpha: 0.65),
+    // 1. Strate inférieure : Fondations Cobalt Abysse -> Cobalt Royal
+    drawChevronLayer(
+      topY: h * 0.57,
+      halfW: w * 0.31,
+      wingDrop: h * 0.125,
+      thickness: h * 0.04,
+      colors: const [Color(0xFF2563EB), AppColors.brandDark],
     );
 
-    // Couche intermédiaire (indigo vif)
-    drawLayer(
-      topY: h * 0.36,
-      halfW: w * 0.30,
-      halfH: h * 0.13,
-      paint: Paint()..color = AppColors.brandBright,
+    // 2. Strate intermédiaire : Progression Cobalt Lumineux -> Cobalt Royal
+    drawChevronLayer(
+      topY: h * 0.43,
+      halfW: w * 0.27,
+      wingDrop: h * 0.11,
+      thickness: h * 0.04,
+      colors: const [Color(0xFF60A5FA), AppColors.brand],
     );
 
-    // Couche supérieure (aplat net émeraude/indigo clair)
-    drawLayer(
-      topY: h * 0.22,
-      halfW: w * 0.30,
-      halfH: h * 0.13,
-      paint: Paint()..color = const Color(0xFFA5B4FC),
+    // 3. Sommet : Flamme / Étincelle quotidienne (Orange Vif -> Ambre Or)
+    final flameOuter = Path()
+      ..moveTo(cx, h * 0.14)
+      ..cubicTo(
+        cx + w * 0.15,
+        h * 0.24,
+        cx + w * 0.18,
+        h * 0.36,
+        cx,
+        h * 0.47,
+      )
+      ..cubicTo(
+        cx - w * 0.18,
+        h * 0.36,
+        cx - w * 0.15,
+        h * 0.24,
+        cx,
+        h * 0.14,
+      )
+      ..close();
+
+    final flameRect = Rect.fromLTWH(cx - w * 0.18, h * 0.14, w * 0.36, h * 0.33);
+    final flamePaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          AppColors.flameGold,
+          AppColors.streak,
+          Color(0xFFEA580C),
+        ],
+      ).createShader(flameRect);
+    canvas.drawPath(flameOuter, flamePaint);
+
+    // Cœur lumineux interne de la flamme
+    final flameInner = Path()
+      ..moveTo(cx, h * 0.24)
+      ..cubicTo(
+        cx + w * 0.075,
+        h * 0.30,
+        cx + w * 0.085,
+        h * 0.37,
+        cx,
+        h * 0.43,
+      )
+      ..cubicTo(
+        cx - w * 0.085,
+        h * 0.37,
+        cx - w * 0.075,
+        h * 0.30,
+        cx,
+        h * 0.24,
+      )
+      ..close();
+
+    canvas.drawPath(
+      flameInner,
+      Paint()..color = const Color(0xFFFEF3C7).withValues(alpha: 0.92),
     );
   }
 
