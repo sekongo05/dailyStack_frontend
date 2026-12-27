@@ -6,6 +6,7 @@ import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui.dart';
+import '../models/auth_models.dart';
 import '../widgets/auth_layout.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -19,6 +20,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  LearningFocus _preferredFocus = LearningFocus.JAVA;
   bool _obscurePassword = true;
   bool _isLoading = false;
   String? _errorMessage;
@@ -66,6 +68,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             password: password,
             username: username,
             initialLevel: 1,
+            preferredFocus: _preferredFocus,
           );
       ref.read(currentUserProvider.notifier).state = auth.user;
       applyUserPreferences(ref, auth.user.preferences);
@@ -98,7 +101,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       badge: 'INSCRIPTION',
       title: 'Créer un compte',
       subtitle:
-          '5 minutes par jour pour progresser en Backend & DevOps du Niveau 1 à 5.',
+          '5 à 7 minutes par jour pour maîtriser Java & Spring Boot du Niveau 1 à 5.',
       leadingAction: IconButton(
         tooltip: 'Retour',
         onPressed: () => context.go('/login'),
@@ -196,6 +199,35 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
+        Text(
+          'Votre parcours de départ',
+          style: context.text.titleSmall,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Row(
+          children: [
+            Expanded(
+              child: _FocusOptionTile(
+                title: 'Java',
+                subtitle: 'Bases, POO & Collections',
+                selected: _preferredFocus == LearningFocus.JAVA,
+                onTap: () =>
+                    setState(() => _preferredFocus = LearningFocus.JAVA),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _FocusOptionTile(
+                title: 'Spring Boot',
+                subtitle: 'API REST, JPA & Sécurité',
+                selected: _preferredFocus == LearningFocus.SPRING_BOOT,
+                onTap: () => setState(
+                    () => _preferredFocus = LearningFocus.SPRING_BOOT),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
         Container(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
@@ -272,6 +304,73 @@ class _PasswordRuleCheck extends StatelessWidget {
           style: context.text.bodySmall?.copyWith(fontSize: 12, color: color),
         ),
       ],
+    );
+  }
+}
+
+class _FocusOptionTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FocusOptionTile({
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.all(AppSpacing.sm + 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.brand.withValues(alpha: 0.12)
+              : palette.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: selected ? AppColors.brand : palette.border,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: context.text.titleSmall?.copyWith(
+                      color: selected
+                          ? AppColors.brand
+                          : context.colors.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Icon(
+                  selected ? LucideIcons.circleCheck : LucideIcons.circle,
+                  size: 16,
+                  color: selected ? AppColors.brand : palette.textMuted,
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: context.text.bodySmall?.copyWith(fontSize: 11.5),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -16,6 +16,7 @@ class AuthService {
     required String password,
     required String username,
     int initialLevel = 1,
+    LearningFocus preferredFocus = LearningFocus.JAVA,
   }) async {
     try {
       final response = await _client.dio.post(
@@ -25,6 +26,7 @@ class AuthService {
           'password': password,
           'username': username,
           'initialLevel': initialLevel,
+          'preferredFocus': preferredFocus.name,
         },
       );
       final apiRes = ApiResponse.fromJson(

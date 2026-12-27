@@ -6,7 +6,10 @@ enum ExerciseType {
   REFLECTION,
   CASE_STUDY,
   CODE_SNIPPET,
-  SHORT_CHALLENGE
+  SHORT_CHALLENGE,
+  FILL_BLANK,
+  BUG_LINE,
+  TRUE_FALSE
 }
 
 class ExerciseOption {
@@ -44,6 +47,7 @@ class Exercise {
   final String question;
   final String? codeSnippet;
   final int points;
+  final bool inlineCheck;
   final List<ExerciseOption> options;
 
   Exercise({
@@ -55,6 +59,7 @@ class Exercise {
     required this.question,
     this.codeSnippet,
     required this.points,
+    this.inlineCheck = false,
     required this.options,
   });
 
@@ -72,6 +77,7 @@ class Exercise {
       question: json['question'] as String,
       codeSnippet: json['codeSnippet'] as String?,
       points: json['points'] as int? ?? 10,
+      inlineCheck: json['inlineCheck'] as bool? ?? false,
       options: (json['options'] as List<dynamic>? ?? [])
           .map((e) => ExerciseOption.fromJson(e as Map<String, dynamic>))
           .toList(),

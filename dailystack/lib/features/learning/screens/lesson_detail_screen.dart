@@ -10,6 +10,7 @@ import '../../../core/widgets/domain_badge.dart';
 import '../../../core/widgets/ide_code_block.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
+import '../../practice/models/practice_models.dart';
 import '../models/lesson_models.dart';
 
 class LessonDetailScreen extends ConsumerStatefulWidget {
@@ -31,6 +32,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   LessonDetail? _lesson;
   List<LessonSection> _sections = [];
   List<GlobalKey> _sectionKeys = [];
+  Exercise? _inlineExercise;
   double _scrollRatio = 0.0;
   int _currentCardIndex = 0;
   String? _readingModePreference; // 'cards' | 'scroll'
@@ -58,7 +60,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   bool _isCardsMode(BuildContext context) {
     if (_readingModePreference == 'cards') return true;
     if (_readingModePreference == 'scroll') return false;
-    return MediaQuery.sizeOf(context).width < 600;
+    return true;
   }
 
   Future<void> _setReadingMode(String mode) async {
@@ -204,6 +206,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       _isLoading = false;
       _error = null;
     });
+    _loadInlineCheck();
 
     if (!preserveViewport && savedRatio > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -632,6 +635,18 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     );
   }
 
+  Future<void> _loadInlineCheck() async {
+    try {
+      final list = await ref
+          .read(practiceServiceProvider)
+          .getExercisesForLesson(widget.lessonId);
+      final inline = list.where((e) => e.inlineCheck).firstOrNull;
+      if (mounted && inline != null) {
+        setState(() => _inlineExercise = inline);
+      }
+    } catch (_) {}
+  }
+
   Widget _buildSectionBlock(
     BuildContext context,
     LessonSection section,
@@ -639,10 +654,73 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     Color domainAccent,
   ) {
     final (icon, color) = _sectionMeta(section.sectionType, domainAccent);
-    final body = _buildMarkdownWithCallouts(
-      section,
-      mdStyle,
-      domainAccent,
+    final rawMd = section.contentMarkdown;
+
+    // Détection du comparateur interactif Mauvais code vs Code propre
+    final badIdx = rawMd.indexOf('#### ❌ Mauvais code');
+    final goodIdx = rawMd.indexOf('#### ✅ Code propre');
+    Widget? comparisonWidget;
+    String effectiveMd = rawMd;
+    if (badIdx >= 0 && goodIdx > badIdx) {
+      final prefix = rawMd.substring(0, badIdx).trim();
+      final badPart = rawMd
+          .substring(badIdx + '#### ❌ Mauvais code'.length, goodIdx)
+          .trim();
+      final goodPart = rawMd
+          .substring(goodIdx + '#### ✅ Code propre'.length)
+          .trim();
+      effectiveMd = prefix;
+      comparisonWidget = _CodeComparisonCard(
+        badMarkdown: badPart,
+        goodMarkdown: goodPart,
+        mdStyle: mdStyle,
+      );
+    }
+
+    // Détection de l'encadré Question d'entretien
+    final interviewIdx = effectiveMd.indexOf('#### 🎤 Question d\'entretien');
+    Widget? interviewWidget;
+    if (interviewIdx >= 0) {
+      final before = effectiveMd.substring(0, interviewIdx).trim();
+      final interviewPart = effectiveMd
+          .substring(interviewIdx + '#### 🎤 Question d\'entretien'.length)
+          .trim();
+      effectiveMd = before;
+      interviewWidget = _InterviewCalloutCard(
+        markdown: interviewPart,
+        mdStyle: mdStyle,
+      );
+    }
+
+    final cleanSection = LessonSection(
+      id: section.id,
+      sectionType: section.sectionType,
+      title: section.title,
+      contentMarkdown: effectiveMd,
+      orderIndex: section.orderIndex,
+    );
+    final body = effectiveMd.isNotEmpty
+        ? _buildMarkdownWithCallouts(cleanSection, mdStyle, domainAccent)
+        : const SizedBox.shrink();
+
+    final fullBody = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (effectiveMd.isNotEmpty) body,
+        if (comparisonWidget != null) ...[
+          if (effectiveMd.isNotEmpty) const SizedBox(height: AppSpacing.md),
+          comparisonWidget,
+        ],
+        if (interviewWidget != null) ...[
+          if (effectiveMd.isNotEmpty) const SizedBox(height: AppSpacing.md),
+          interviewWidget,
+        ],
+        if (section.sectionType == SectionType.EXPLANATION &&
+            _inlineExercise != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          _InlineCheckCard(exercise: _inlineExercise!),
+        ],
+      ],
     );
 
     if (section.sectionType == SectionType.TITLE) {
@@ -659,7 +737,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           children: [
             Icon(icon, color: domainAccent, size: 22),
             const SizedBox(width: AppSpacing.sm + 2),
-            Expanded(child: body),
+            Expanded(child: fullBody),
           ],
         ),
       );
@@ -701,7 +779,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           children: [
             header,
             const SizedBox(height: AppSpacing.sm + 2),
-            body,
+            fullBody,
           ],
         ),
       );
@@ -712,7 +790,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       children: [
         header,
         const SizedBox(height: AppSpacing.sm + 2),
-        body,
+        fullBody,
       ],
     );
   }
@@ -1522,6 +1600,222 @@ class _IdePreElementBuilder extends MarkdownElementBuilder {
     return IdeCodeBlock(
       code: code,
       language: explicitLang,
+    );
+  }
+}
+
+class _CodeComparisonCard extends StatefulWidget {
+  final String badMarkdown;
+  final String goodMarkdown;
+  final MarkdownStyleSheet mdStyle;
+
+  const _CodeComparisonCard({
+    required this.badMarkdown,
+    required this.goodMarkdown,
+    required this.mdStyle,
+  });
+
+  @override
+  State<_CodeComparisonCard> createState() => _CodeComparisonCardState();
+}
+
+class _CodeComparisonCardState extends State<_CodeComparisonCard> {
+  bool _showGood = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: (_showGood ? AppColors.success : AppColors.error)
+              .withValues(alpha: 0.4),
+        ),
+      ),
+      padding: const EdgeInsets.all(AppSpacing.sm + 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: ChoiceChip(
+                  label: const Text('❌ À éviter'),
+                  selected: !_showGood,
+                  onSelected: (_) => setState(() => _showGood = false),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: ChoiceChip(
+                  label: const Text('✅ Code propre'),
+                  selected: _showGood,
+                  onSelected: (_) => setState(() => _showGood = true),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          MarkdownBody(
+            data: _showGood ? widget.goodMarkdown : widget.badMarkdown,
+            selectable: true,
+            styleSheet: widget.mdStyle,
+            builders: {'pre': _IdePreElementBuilder()},
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InterviewCalloutCard extends StatelessWidget {
+  final String markdown;
+  final MarkdownStyleSheet mdStyle;
+
+  const _InterviewCalloutCard({
+    required this.markdown,
+    required this.mdStyle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.brand.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.brand.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.mic_rounded, size: 18, color: AppColors.brand),
+              const SizedBox(width: AppSpacing.xs + 2),
+              Text(
+                'Question d’entretien technique',
+                style: context.text.titleSmall?.copyWith(
+                  color: AppColors.brand,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs + 2),
+          MarkdownBody(
+            data: markdown,
+            selectable: true,
+            styleSheet: mdStyle,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InlineCheckCard extends ConsumerStatefulWidget {
+  final Exercise exercise;
+
+  const _InlineCheckCard({required this.exercise});
+
+  @override
+  ConsumerState<_InlineCheckCard> createState() => _InlineCheckCardState();
+}
+
+class _InlineCheckCardState extends ConsumerState<_InlineCheckCard> {
+  int? _selectedOptionId;
+  EvaluationResult? _result;
+  bool _submitting = false;
+
+  Future<void> _submit(int optionId) async {
+    if (_submitting || _result != null) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedOptionId = optionId;
+      _submitting = true;
+    });
+    try {
+      final res = await ref.read(practiceServiceProvider).submitAnswer(
+            exerciseId: widget.exercise.id,
+            selectedOptionId: optionId,
+            confidenceLevel: 2,
+          );
+      if (mounted) {
+        setState(() {
+          _result = res;
+          _submitting = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = widget.exercise;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.streak.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.streak.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.bolt_rounded, size: 18, color: AppColors.streak),
+              const SizedBox(width: 6),
+              Text(
+                'Micro-vérification rapide',
+                style: context.text.titleSmall?.copyWith(
+                  color: AppColors.streak,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs + 2),
+          Text(ex.question, style: context.text.bodyMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final opt in ex.options)
+                ChoiceChip(
+                  label: Text(opt.text),
+                  selected: _selectedOptionId == opt.id,
+                  onSelected:
+                      _result == null ? (_) => _submit(opt.id) : null,
+                ),
+            ],
+          ),
+          if (_submitting) ...[
+            const SizedBox(height: AppSpacing.xs),
+            const LinearProgressIndicator(),
+          ],
+          if (_result != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              _result!.correct
+                  ? '✅ ${_result!.optionFeedback ?? _result!.explanation}'
+                  : '❌ ${_result!.optionFeedback ?? _result!.explanation}',
+              style: context.text.bodySmall?.copyWith(
+                color: _result!.correct ? AppColors.success : AppColors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

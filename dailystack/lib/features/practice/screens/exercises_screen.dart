@@ -41,6 +41,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
 
   final TextEditingController _textController = TextEditingController();
   List<Exercise> _exercises = [];
+  int _initialExerciseCount = 0;
+  final Set<int> _masteredExerciseIds = {};
   int _currentIndex = 0;
   int? _selectedOptionId;
   final List<int> _selectedOrderIds = [];
@@ -76,9 +78,13 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       final list = await ref
           .read(practiceServiceProvider)
           .getExercisesForLesson(widget.lessonId);
+      final finalList = list.where((e) => !e.inlineCheck).toList();
+      final activeExercises = finalList.isNotEmpty ? finalList : list;
       if (!mounted) return;
       setState(() {
-        _exercises = list;
+        _exercises = activeExercises;
+        _initialExerciseCount = activeExercises.length;
+        _masteredExerciseIds.clear();
         _currentIndex = 0;
         _selectedOptionId = null;
         _selectedOrderIds.clear();
@@ -149,9 +155,19 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       HapticFeedback.mediumImpact();
       setState(() {
         _result = result;
-        _earnedPoints += result.scoreEarned;
         if (result.correct) {
-          _correctCount++;
+          if (_masteredExerciseIds.add(exercise.id)) {
+            _earnedPoints += result.scoreEarned;
+            _correctCount++;
+          }
+        } else {
+          // Boucle de maîtrise : ré-enfile l'exercice raté en fin de séance s'il n'y est pas déjà
+          final alreadyQueuedLater = _exercises
+              .skip(_currentIndex + 1)
+              .any((e) => e.id == exercise.id);
+          if (!alreadyQueuedLater) {
+            _exercises.add(exercise);
+          }
         }
       });
     } catch (_) {
@@ -200,8 +216,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   }
 
   Future<void> _finalizeLessonIfPassed() async {
-    if (_exercises.isEmpty) return;
-    final ratio = _correctCount / _exercises.length;
+    if (_initialExerciseCount == 0) return;
+    final ratio = _correctCount / _initialExerciseCount;
     if (ratio < 0.60) return;
 
     setState(() => _isValidatingLesson = true);
@@ -264,6 +280,21 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           'Ordonner les étapes',
           AppColors.backend,
           Icons.format_list_numbered_rounded,
+        ),
+      ExerciseType.FILL_BLANK => (
+          'Compléter le code',
+          AppColors.brand,
+          Icons.extension_rounded,
+        ),
+      ExerciseType.BUG_LINE => (
+          'Chasse au bug',
+          AppColors.warning,
+          Icons.bug_report_outlined,
+        ),
+      ExerciseType.TRUE_FALSE => (
+          'Vrai ou Faux',
+          AppColors.success,
+          Icons.flaky_rounded,
         ),
       _ => (
           'QCM Conceptuel',
@@ -431,11 +462,74 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                           if (exercise.codeSnippet != null &&
                               exercise.codeSnippet!.trim().isNotEmpty) ...[
                             const SizedBox(height: AppSpacing.md),
-                            IdeCodeBlock(code: exercise.codeSnippet!),
+                            IdeCodeBlock(
+                              code: exercise.type == ExerciseType.FILL_BLANK &&
+                                      _selectedOptionId != null
+                                  ? exercise.codeSnippet!.replaceFirst(
+                                      '___',
+                                      options
+                                          .firstWhere(
+                                            (o) => o.id == _selectedOptionId,
+                                            orElse: () => options.first,
+                                          )
+                                          .text
+                                          .replaceAll('`', ''),
+                                    )
+                                  : exercise.codeSnippet!,
+                            ),
                           ],
                           const SizedBox(height: AppSpacing.lg),
                           if (isOrdering) ...[
                             _buildOrderingChallengeSection(context, options),
+                          ] else if (exercise.type == ExerciseType.FILL_BLANK &&
+                              options.isNotEmpty) ...[
+                            Text(
+                              'Touchez la bonne puce pour compléter `___` :',
+                              style: context.text.bodySmall,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              children: [
+                                for (final opt in options)
+                                  ChoiceChip(
+                                    label: Text(
+                                      sanitizeQuizMarkdown(opt.text)
+                                          .replaceAll('`', ''),
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    selected: _selectedOptionId == opt.id,
+                                    onSelected: _result == null
+                                        ? (_) {
+                                            HapticFeedback.selectionClick();
+                                            setState(() =>
+                                                _selectedOptionId = opt.id);
+                                          }
+                                        : null,
+                                  ),
+                              ],
+                            ),
+                          ] else if (exercise.type == ExerciseType.TRUE_FALSE &&
+                              options.length == 2) ...[
+                            Row(
+                              children: [
+                                for (var idx = 0; idx < 2; idx++) ...[
+                                  if (idx > 0)
+                                    const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: _buildOptionTile(
+                                      context,
+                                      options[idx],
+                                      idx == 0 ? 'V' : 'F',
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ] else if (options.isNotEmpty) ...[
                             for (var idx = 0; idx < options.length; idx++)
                               _buildOptionTile(
@@ -785,10 +879,12 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   }
 
   Widget _buildSummaryScreen(BuildContext context) {
-    final totalPoints =
-        _exercises.fold<int>(0, (sum, item) => sum + item.points);
-    final ratio =
-        _exercises.isNotEmpty ? _correctCount / _exercises.length : 1.0;
+    final totalCount =
+        _initialExerciseCount > 0 ? _initialExerciseCount : _exercises.length;
+    final totalPoints = _exercises
+        .take(totalCount)
+        .fold<int>(0, (sum, item) => sum + item.points);
+    final ratio = totalCount > 0 ? (_correctCount / totalCount) : 1.0;
     final percent = (ratio * 100).round();
     final passed = ratio >= 0.60;
     final accent = passed ? AppColors.success : AppColors.warning;
@@ -828,7 +924,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    '$_correctCount sur ${_exercises.length} défi(s) réussi(s) · +$_earnedPoints / $totalPoints pts',
+                    '$_correctCount sur $totalCount défi(s) réussi(s) · +$_earnedPoints / $totalPoints pts',
                     style: context.text.bodyMedium?.copyWith(
                       color: context.palette.textMuted,
                     ),
