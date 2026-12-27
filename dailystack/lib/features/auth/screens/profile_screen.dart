@@ -26,6 +26,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   UserProfile? _profile;
   ThemePreference _theme = ThemePreference.SYSTEM;
   TextSizePreference _textSize = TextSizePreference.MEDIUM;
+  LearningFocus _preferredFocus = LearningFocus.ALL;
   String _reminderTime = '06:00:00';
   bool _notifyDailyLesson = true;
   bool _notifyReviews = true;
@@ -56,6 +57,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _profile = profile;
         _theme = prefs.theme;
         _textSize = prefs.textSize;
+        _preferredFocus = prefs.preferredFocus;
         _reminderTime = prefs.dailyReminderTime;
         _notifyDailyLesson = prefs.notifyDailyLesson;
         _notifyReviews = prefs.notifyReviews;
@@ -78,6 +80,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       final updated = await ref.read(authServiceProvider).updatePreferences({
         'theme': _theme.name,
         'textSize': _textSize.name,
+        'preferredFocus': _preferredFocus.name,
         'dailyReminderTime': _reminderTime,
         'timezone': PushNotificationManager.instance.localTimezone,
         'notifyDailyLesson': _notifyDailyLesson,
@@ -308,6 +311,66 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                         _hasUnsavedChanges = true;
                                       });
                                     },
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            const SectionHeader(
+                              title: 'Domaine d’apprentissage',
+                            ),
+                            SurfaceCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Choisissez le domaine prioritaire de vos leçons quotidiennes :',
+                                    style: context.text.bodySmall,
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Wrap(
+                                    spacing: AppSpacing.sm,
+                                    runSpacing: AppSpacing.xs,
+                                    children: [
+                                      ChoiceChip(
+                                        label: const Text('Java'),
+                                        selected: _preferredFocus ==
+                                            LearningFocus.JAVA,
+                                        onSelected: (_) => setState(() {
+                                          _preferredFocus = LearningFocus.JAVA;
+                                          _hasUnsavedChanges = true;
+                                        }),
+                                      ),
+                                      ChoiceChip(
+                                        label: const Text('Spring Boot'),
+                                        selected: _preferredFocus ==
+                                            LearningFocus.SPRING_BOOT,
+                                        onSelected: (_) => setState(() {
+                                          _preferredFocus =
+                                              LearningFocus.SPRING_BOOT;
+                                          _hasUnsavedChanges = true;
+                                        }),
+                                      ),
+                                      ChoiceChip(
+                                        label: const Text('DevOps'),
+                                        selected: _preferredFocus ==
+                                            LearningFocus.DEVOPS,
+                                        onSelected: (_) => setState(() {
+                                          _preferredFocus =
+                                              LearningFocus.DEVOPS;
+                                          _hasUnsavedChanges = true;
+                                        }),
+                                      ),
+                                      ChoiceChip(
+                                        label: const Text('Mixte (BE/DO)'),
+                                        selected: _preferredFocus ==
+                                            LearningFocus.ALL,
+                                        onSelected: (_) => setState(() {
+                                          _preferredFocus = LearningFocus.ALL;
+                                          _hasUnsavedChanges = true;
+                                        }),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),

@@ -2,9 +2,12 @@ enum ThemePreference { LIGHT, DARK, SYSTEM }
 
 enum TextSizePreference { SMALL, MEDIUM, LARGE }
 
+enum LearningFocus { ALL, JAVA, SPRING_BOOT, DEVOPS }
+
 class UserPreferences {
   final ThemePreference theme;
   final TextSizePreference textSize;
+  final LearningFocus preferredFocus;
   final int currentLevel;
   final String dailyReminderTime;
   final String timezone;
@@ -16,6 +19,7 @@ class UserPreferences {
   UserPreferences({
     required this.theme,
     required this.textSize,
+    this.preferredFocus = LearningFocus.ALL,
     this.currentLevel = 1,
     required this.dailyReminderTime,
     this.timezone = 'UTC',
@@ -35,6 +39,10 @@ class UserPreferences {
         (e) => e.name == json['textSize'],
         orElse: () => TextSizePreference.MEDIUM,
       ),
+      preferredFocus: LearningFocus.values.firstWhere(
+        (e) => e.name == json['preferredFocus'],
+        orElse: () => LearningFocus.ALL,
+      ),
       currentLevel: json['currentLevel'] as int? ?? 1,
       dailyReminderTime: json['dailyReminderTime'] as String? ?? '06:00:00',
       timezone: json['timezone'] as String? ?? 'UTC',
@@ -48,6 +56,7 @@ class UserPreferences {
   Map<String, dynamic> toJson() => {
         'theme': theme.name,
         'textSize': textSize.name,
+        'preferredFocus': preferredFocus.name,
         'currentLevel': currentLevel,
         'dailyReminderTime': dailyReminderTime,
         'timezone': timezone,
