@@ -20,7 +20,6 @@ import '../../features/practice/screens/leaderboard_screen.dart';
 import '../../features/practice/screens/progress_screen.dart';
 import '../../features/practice/screens/reviews_screen.dart';
 import '../../features/watch/screens/news_detail_screen.dart';
-import '../../features/watch/screens/watch_screen.dart';
 import '../../features/notifications/screens/notifications_screen.dart';
 
 class AppRouter {
@@ -112,14 +111,7 @@ class AppRouter {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/watch',
-                builder: (context, state) => const WatchScreen(),
-              ),
-            ],
-          ),
+          // V2 : Veille technologique masquée en V1 (Java & Spring Boot uniquement)
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -150,7 +142,6 @@ class _MainShell extends ConsumerWidget {
   static const _destinations = [
     (icon: LucideIcons.house, selectedIcon: LucideIcons.house, label: 'Accueil'),
     (icon: LucideIcons.bookOpen, selectedIcon: LucideIcons.bookOpen, label: 'Apprendre'),
-    (icon: LucideIcons.zap, selectedIcon: LucideIcons.zap, label: 'Veille'),
     (icon: LucideIcons.trendingUp, selectedIcon: LucideIcons.trendingUp, label: 'Progrès'),
     (icon: LucideIcons.user, selectedIcon: LucideIcons.user, label: 'Profil'),
   ];

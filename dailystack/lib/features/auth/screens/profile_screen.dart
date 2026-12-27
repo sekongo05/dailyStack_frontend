@@ -352,17 +352,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                         }),
                                       ),
                                       ChoiceChip(
-                                        label: const Text('DevOps'),
-                                        selected: _preferredFocus ==
-                                            LearningFocus.DEVOPS,
-                                        onSelected: (_) => setState(() {
-                                          _preferredFocus =
-                                              LearningFocus.DEVOPS;
-                                          _hasUnsavedChanges = true;
-                                        }),
-                                      ),
-                                      ChoiceChip(
-                                        label: const Text('Mixte (BE/DO)'),
+                                        label: const Text('Java + Spring Boot'),
                                         selected: _preferredFocus ==
                                             LearningFocus.ALL,
                                         onSelected: (_) => setState(() {

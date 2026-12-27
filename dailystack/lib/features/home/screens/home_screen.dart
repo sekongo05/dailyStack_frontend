@@ -356,7 +356,9 @@ class HomeScreen extends ConsumerWidget {
                     },
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  _NewsPreview(news: bootstrap?.recentNews ?? const []),
+                  // V2 : Veille technologique masquée en V1 Java & Spring Boot
+                  if (const bool.fromEnvironment('ENABLE_TECH_WATCH', defaultValue: false))
+                    _NewsPreview(news: bootstrap?.recentNews ?? const []),
                 ],
               ),
             ),
