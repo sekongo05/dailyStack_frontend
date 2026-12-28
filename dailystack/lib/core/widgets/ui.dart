@@ -79,19 +79,20 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.tokens;
     final radius = BorderRadius.circular(AppRadius.lg);
-    final baseBg = color ?? context.colors.surface;
+    final baseBg = color ?? tokens.surface;
     final subtleBorder = borderColor ??
         (isDark
             ? Colors.white.withValues(alpha: 0.07)
-            : context.palette.border);
+            : tokens.border);
 
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.04),
+            color: Colors.black.withValues(alpha: tokens.cardShadowAlpha),
             blurRadius: isDark ? 16 : 12,
             offset: const Offset(0, 6),
           ),
@@ -118,7 +119,7 @@ class SurfaceCard extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.white.withValues(alpha: 0.03),
+                        tokens.specularHighlight,
                         Colors.transparent,
                       ],
                       stops: const [0.0, 0.35],
@@ -335,14 +336,13 @@ class _PrimaryButtonState extends State<PrimaryButton> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final enabled = !widget.isLoading && widget.onPressed != null;
-    final bgColor = enabled
-        ? (widget.color ?? AppColors.brand)
-        : context.palette.surfaceAlt;
+    final bgColor = enabled ? (widget.color ?? tokens.brand) : tokens.surfaceAlt;
     final lipColor = enabled
-        ? (Color.lerp(bgColor, Colors.black, 0.34) ?? AppColors.brandDark)
-        : context.palette.border;
-    final fgColor = enabled ? const Color(0xFF04140E) : context.palette.textMuted;
+        ? (Color.lerp(bgColor, Colors.black, 0.34) ?? tokens.brandDark)
+        : tokens.border;
+    final fgColor = enabled ? tokens.onBrand : tokens.textMuted;
     final lipHeight = (enabled && !_pressed) ? 4.0 : 1.0;
 
     return Semantics(

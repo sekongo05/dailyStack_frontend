@@ -44,8 +44,8 @@ class AuthLayout extends StatelessWidget {
                     center: Alignment.topCenter,
                     radius: 0.9,
                     colors: [
-                      AppColors.brand.withValues(alpha: 0.14),
-                      AppColors.darkBackground.withValues(alpha: 0.0),
+                      context.tokens.ambientGlow.withValues(alpha: 0.14),
+                      context.tokens.background.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
