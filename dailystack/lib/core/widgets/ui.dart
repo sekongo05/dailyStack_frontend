@@ -452,6 +452,7 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final radius = BorderRadius.circular(size * 0.26);
     return Semantics(
       label: 'Logo DailyStack',
@@ -460,22 +461,22 @@ class AppLogo extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           borderRadius: radius,
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppColors.emblemBgTop,
-              AppColors.emblemBgBottom,
+              tokens.emblemBgTop,
+              tokens.emblemBgBottom,
             ],
           ),
           border: Border.all(
-            color: AppColors.emblemBorder,
+            color: tokens.emblemBorder,
             width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.brand.withValues(alpha: 0.18),
-              blurRadius: size * 0.22,
+              color: tokens.brand.withValues(alpha: 0.22),
+              blurRadius: size * 0.24,
               offset: Offset(0, size * 0.08),
             ),
           ],
@@ -484,7 +485,7 @@ class AppLogo extends StatelessWidget {
           borderRadius: radius,
           child: CustomPaint(
             size: Size(size, size),
-            painter: _StackLogoPainter(),
+            painter: _StackLogoPainter(tokens: tokens),
           ),
         ),
       ),
@@ -493,6 +494,9 @@ class AppLogo extends StatelessWidget {
 }
 
 class _StackLogoPainter extends CustomPainter {
+  final AppThemeTokens tokens;
+  const _StackLogoPainter({required this.tokens});
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -503,8 +507,8 @@ class _StackLogoPainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          AppColors.streak.withValues(alpha: 0.22),
-          AppColors.brandBright.withValues(alpha: 0.0),
+          tokens.streak.withValues(alpha: 0.22),
+          tokens.brandBright.withValues(alpha: 0.0),
         ],
       ).createShader(
         Rect.fromCircle(center: Offset(cx, h * 0.36), radius: w * 0.34),
@@ -536,22 +540,22 @@ class _StackLogoPainter extends CustomPainter {
       canvas.drawPath(path, fillPaint);
     }
 
-    // 1. Strate inférieure : Fondations Vert Spring profond
+    // 1. Strate inférieure : Fondations Violet profond
     drawChevronLayer(
       topY: h * 0.57,
       halfW: w * 0.31,
       wingDrop: h * 0.125,
       thickness: h * 0.04,
-      colors: const [AppColors.brand, AppColors.brandDark],
+      colors: [tokens.brand, tokens.brandDark],
     );
 
-    // 2. Strate intermédiaire : Progression Vert Spring lumineux
+    // 2. Strate intermédiaire : Progression Violet lumineux
     drawChevronLayer(
       topY: h * 0.43,
       halfW: w * 0.27,
       wingDrop: h * 0.11,
       thickness: h * 0.04,
-      colors: const [AppColors.brandBright, AppColors.brand],
+      colors: [tokens.brandBright, tokens.brand],
     );
 
     // 3. Sommet : Flamme / Étincelle quotidienne (Orange Vif -> Ambre Or)
@@ -577,13 +581,13 @@ class _StackLogoPainter extends CustomPainter {
 
     final flameRect = Rect.fromLTWH(cx - w * 0.18, h * 0.14, w * 0.36, h * 0.33);
     final flamePaint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          AppColors.flameGold,
-          AppColors.streak,
-          Color(0xFFEA580C),
+          tokens.flameGold,
+          tokens.streak,
+          const Color(0xFFEA580C),
         ],
       ).createShader(flameRect);
     canvas.drawPath(flameOuter, flamePaint);
@@ -616,5 +620,6 @@ class _StackLogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _StackLogoPainter oldDelegate) =>
+      oldDelegate.tokens != tokens;
 }
