@@ -133,6 +133,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Se déconnecter ?'),
+        content: const Text(
+          'Vos leçons et votre série restent enregistrées sur votre compte.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: context.tokens.error),
+            child: const Text('Déconnexion'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     await ref.read(authServiceProvider).logout();
     ref.read(currentUserProvider.notifier).state = null;
     if (mounted) context.go('/login');
@@ -140,12 +161,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
+
     return Scaffold(
       body: Column(
         children: [
           const ScreenHeader(
             title: 'Profil',
-            subtitle: 'Compte, apparence et notifications',
+            subtitle: 'Progression, préférences et rappels',
           ),
           Expanded(
             child: _isLoading
@@ -158,172 +181,67 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     : RefreshIndicator(
                         onRefresh: _loadProfile,
                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(
+                          padding: EdgeInsets.fromLTRB(
                             AppSpacing.md,
                             AppSpacing.sm,
                             AppSpacing.md,
-                            AppSpacing.xl,
+                            _hasUnsavedChanges ? 164 : 108,
                           ),
                           children: [
                             _UserHeaderCard(profile: _profile!),
                             const SizedBox(height: AppSpacing.lg),
-                            const SectionHeader(title: 'Parcours pédagogique'),
-                            SurfaceCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          'Niveau actuel',
-                                          style: context.text.titleSmall,
-                                        ),
-                                      ),
-                                      TagPill(
-                                        label:
-                                            'Niveau ${_profile?.currentLevel ?? 1} — ${DailyLessonSummary.levelLabel(_profile?.currentLevel ?? 1)}',
-                                        color: AppColors.brand,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    'Votre niveau progresse automatiquement lorsque vous terminez les leçons et quiz de votre palier actuel.',
-                                    style: context.text.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            const SectionHeader(title: 'Application mobile'),
-                            SurfaceCard(
-                              padding: EdgeInsets.zero,
-                              child: ListTile(
-                                leading: const IconTile(
-                                  icon: Icons.install_mobile_rounded,
-                                  color: AppColors.brand,
-                                  size: 38,
-                                ),
-                                title: const Text(
-                                  'Installer l\'application sur l\'écran d\'accueil',
-                                ),
-                                subtitle: const Text(
-                                  'Plein écran instantané & accès hors-ligne (iOS Safari / Android Chrome)',
-                                ),
-                                trailing: Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: context.palette.textMuted,
-                                ),
-                                onTap: () => showPwaInstallGuideSheet(context),
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            const SectionHeader(title: 'Apparence'),
-                            SurfaceCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    'Taille du texte',
-                                    style: context.text.titleSmall,
-                                  ),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  SegmentedButton<TextSizePreference>(
-                                    segments: const [
-                                      ButtonSegment(
-                                        value: TextSizePreference.SMALL,
-                                        label: Text('Petit'),
-                                      ),
-                                      ButtonSegment(
-                                        value: TextSizePreference.MEDIUM,
-                                        label: Text('Moyen'),
-                                      ),
-                                      ButtonSegment(
-                                        value: TextSizePreference.LARGE,
-                                        label: Text('Grand'),
-                                      ),
-                                    ],
-                                    selected: {_textSize},
-                                    onSelectionChanged: (s) {
-                                      final nextSize = s.first;
-                                      ref
-                                          .read(
-                                            textScaleFactorProvider.notifier,
-                                          )
-                                          .state = switch (nextSize) {
-                                        TextSizePreference.SMALL => 0.9,
-                                        TextSizePreference.MEDIUM => 1.0,
-                                        TextSizePreference.LARGE => 1.15,
-                                      };
-                                      setState(() {
-                                        _textSize = nextSize;
-                                        _hasUnsavedChanges = true;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            const SectionHeader(
-                              title: 'Domaine d’apprentissage',
-                            ),
+                            const SectionHeader(title: 'Apprentissage'),
                             SurfaceCard(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Choisissez le domaine prioritaire de vos leçons quotidiennes :',
+                                    'Domaine prioritaire',
+                                    style: context.text.titleSmall,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Oriente vos leçons et exercices quotidiens.',
                                     style: context.text.bodySmall,
                                   ),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Wrap(
-                                    spacing: AppSpacing.sm,
-                                    runSpacing: AppSpacing.xs,
-                                    children: [
-                                      ChoiceChip(
-                                        label: const Text('Java'),
-                                        selected: _preferredFocus ==
-                                            LearningFocus.JAVA,
-                                        onSelected: (_) => setState(() {
-                                          _preferredFocus = LearningFocus.JAVA;
-                                          _hasUnsavedChanges = true;
-                                        }),
-                                      ),
-                                      ChoiceChip(
-                                        label: const Text('Spring Boot'),
-                                        selected: _preferredFocus ==
-                                            LearningFocus.SPRING_BOOT,
-                                        onSelected: (_) => setState(() {
-                                          _preferredFocus =
-                                              LearningFocus.SPRING_BOOT;
-                                          _hasUnsavedChanges = true;
-                                        }),
-                                      ),
-                                      ChoiceChip(
-                                        label: const Text('Java + Spring Boot'),
-                                        selected: _preferredFocus ==
-                                            LearningFocus.ALL,
-                                        onSelected: (_) => setState(() {
-                                          _preferredFocus = LearningFocus.ALL;
-                                          _hasUnsavedChanges = true;
-                                        }),
-                                      ),
-                                    ],
+                                  const SizedBox(height: AppSpacing.sm + 4),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: SegmentedButton<LearningFocus>(
+                                      showSelectedIcon: false,
+                                      segments: const [
+                                        ButtonSegment(
+                                          value: LearningFocus.JAVA,
+                                          label: Text('Java'),
+                                        ),
+                                        ButtonSegment(
+                                          value: LearningFocus.SPRING_BOOT,
+                                          label: Text('Spring Boot'),
+                                        ),
+                                        ButtonSegment(
+                                          value: LearningFocus.ALL,
+                                          label: Text('Les deux'),
+                                        ),
+                                      ],
+                                      selected: {_preferredFocus},
+                                      onSelectionChanged: (s) => setState(() {
+                                        _preferredFocus = s.first;
+                                        _hasUnsavedChanges = true;
+                                      }),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: AppSpacing.lg),
+                            const SizedBox(height: AppSpacing.sm + 2),
                             SurfaceCard(
                               onTap: () => context.push('/guide'),
                               child: Row(
                                 children: [
-                                  const IconTile(
-                                    icon: Icons.help_outline_rounded,
-                                    color: AppColors.brand,
-                                    size: 40,
+                                  IconTile(
+                                    icon: Icons.menu_book_rounded,
+                                    color: tokens.brandBright,
+                                    size: 38,
                                   ),
                                   const SizedBox(width: AppSpacing.md),
                                   Expanded(
@@ -336,7 +254,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           style: context.text.titleSmall,
                                         ),
                                         Text(
-                                          'Leçons, quiz, flamme et boucliers expliqués.',
+                                          'Leçons, quiz, série et boucliers expliqués',
                                           style: context.text.bodySmall,
                                         ),
                                       ],
@@ -344,7 +262,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                   Icon(
                                     Icons.chevron_right_rounded,
-                                    color: context.palette.textMuted,
+                                    color: tokens.textMuted,
                                   ),
                                 ],
                               ),
@@ -358,20 +276,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               child: Column(
                                 children: [
                                   ListTile(
-                                    leading: const IconTile(
+                                    leading: IconTile(
                                       icon: Icons.alarm_rounded,
-                                      color: AppColors.brand,
+                                      color: tokens.brandBright,
                                       size: 38,
                                     ),
                                     title: const Text('Heure du rappel'),
-                                    subtitle: Text(
-                                      _reminderTime.length >= 5
-                                          ? _reminderTime.substring(0, 5)
-                                          : _reminderTime,
+                                    subtitle: const Text(
+                                      'Rappel quotidien de votre séance',
                                     ),
-                                    trailing: Icon(
-                                      Icons.chevron_right_rounded,
-                                      color: context.palette.textMuted,
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TagPill(
+                                          label: _reminderTime.length >= 5
+                                              ? _reminderTime.substring(0, 5)
+                                              : _reminderTime,
+                                          color: tokens.brandBright,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          color: tokens.textMuted,
+                                        ),
+                                      ],
                                     ),
                                     onTap: _pickReminderTime,
                                   ),
@@ -411,12 +339,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       endIndent: AppSpacing.md,
                                     ),
                                     ListTile(
-                                      leading: const IconTile(
+                                      leading: IconTile(
                                         icon: Icons.notifications_active_outlined,
-                                        color: AppColors.brand,
+                                        color: tokens.brandBright,
                                         size: 38,
                                       ),
-                                      title: const Text('Notifications sur cet appareil'),
+                                      title: const Text(
+                                        'Notifications sur cet appareil',
+                                      ),
                                       subtitle: Text(
                                         webNotificationPermission == 'granted'
                                             ? 'Autorisées sur cet appareil'
@@ -429,8 +359,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                             ? Icons.check_circle_rounded
                                             : Icons.chevron_right_rounded,
                                         color: webNotificationPermission == 'granted'
-                                            ? AppColors.success
-                                            : context.palette.textMuted,
+                                            ? tokens.success
+                                            : tokens.textMuted,
                                       ),
                                       onTap: () async {
                                         final messenger =
@@ -475,18 +405,93 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                             ),
                             const SizedBox(height: AppSpacing.lg),
-                            PrimaryButton(
-                              label: 'Enregistrer les préférences',
-                              icon: Icons.check_rounded,
-                              isLoading: _isSaving,
-                              onPressed: _savePreferences,
+                            const SectionHeader(title: 'Affichage & application'),
+                            SurfaceCard(
+                              padding: EdgeInsets.zero,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(AppSpacing.md),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text(
+                                          'Taille du texte',
+                                          style: context.text.titleSmall,
+                                        ),
+                                        const SizedBox(height: AppSpacing.sm),
+                                        SegmentedButton<TextSizePreference>(
+                                          showSelectedIcon: false,
+                                          segments: const [
+                                            ButtonSegment(
+                                              value: TextSizePreference.SMALL,
+                                              label: Text('Petit'),
+                                            ),
+                                            ButtonSegment(
+                                              value: TextSizePreference.MEDIUM,
+                                              label: Text('Moyen'),
+                                            ),
+                                            ButtonSegment(
+                                              value: TextSizePreference.LARGE,
+                                              label: Text('Grand'),
+                                            ),
+                                          ],
+                                          selected: {_textSize},
+                                          onSelectionChanged: (s) {
+                                            final nextSize = s.first;
+                                            ref
+                                                .read(
+                                                  textScaleFactorProvider
+                                                      .notifier,
+                                                )
+                                                .state = switch (nextSize) {
+                                              TextSizePreference.SMALL => 0.9,
+                                              TextSizePreference.MEDIUM => 1.0,
+                                              TextSizePreference.LARGE => 1.15,
+                                            };
+                                            setState(() {
+                                              _textSize = nextSize;
+                                              _hasUnsavedChanges = true;
+                                            });
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Divider(
+                                    indent: AppSpacing.md,
+                                    endIndent: AppSpacing.md,
+                                  ),
+                                  ListTile(
+                                    leading: IconTile(
+                                      icon: Icons.install_mobile_rounded,
+                                      color: tokens.brandBright,
+                                      size: 38,
+                                    ),
+                                    title: const Text(
+                                      'Installer sur l’écran d’accueil',
+                                    ),
+                                    subtitle: const Text(
+                                      'Plein écran & accès hors-ligne (iOS / Android)',
+                                    ),
+                                    trailing: Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: tokens.textMuted,
+                                    ),
+                                    onTap: () =>
+                                        showPwaInstallGuideSheet(context),
+                                  ),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: AppSpacing.sm + 4),
+                            const SizedBox(height: AppSpacing.lg),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.error,
+                                foregroundColor: tokens.error,
                                 side: BorderSide(
-                                  color: AppColors.error.withValues(alpha: 0.35),
+                                  color: tokens.error.withValues(alpha: 0.35),
                                 ),
                               ),
                               onPressed: _logout,
@@ -501,17 +506,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             SafeArea(
               top: false,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(
+                margin: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
-                  AppSpacing.sm,
+                  0,
                   AppSpacing.md,
-                  AppSpacing.sm,
+                  88,
                 ),
+                padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: context.colors.surface,
-                  border: Border(
-                    top: BorderSide(color: context.palette.border),
-                  ),
+                  color: tokens.surfaceElevated,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: tokens.border),
                 ),
                 child: PrimaryButton(
                   label: 'Enregistrer les modifications',
@@ -533,71 +538,149 @@ class _UserHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final initial = profile.username.isNotEmpty
         ? profile.username[0].toUpperCase()
         : 'U';
+    final levelTitle = DailyLessonSummary.levelLabel(profile.currentLevel);
 
     return SurfaceCard(
-      child: Row(
+      padding: EdgeInsets.zero,
+      child: Column(
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppColors.brand,
-              borderRadius: BorderRadius.circular(AppRadius.md + 2),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initial,
-              style: context.text.headlineSmall?.copyWith(color: Colors.white),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: tokens.brandSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(
+                      color: tokens.brand.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initial,
+                    style: context.text.headlineSmall?.copyWith(
+                      color: tokens.brandBright,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        profile.username,
+                        style: context.text.titleLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        profile.email,
+                        style: context.text.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                TagPill(
+                  label: levelTitle,
+                  color: tokens.brandBright,
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Divider(height: 1, color: tokens.border),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.sm + 4,
+            ),
+            child: Row(
               children: [
-                Text(
-                  profile.username,
-                  style: context.text.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Expanded(
+                  child: _ProfileStatCell(
+                    icon: Icons.workspace_premium_rounded,
+                    iconColor: tokens.brandBright,
+                    value: 'Niv. ${profile.currentLevel}',
+                    label: 'Palier',
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  profile.email,
-                  style: context.text.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Container(width: 1, height: 28, color: tokens.border),
+                Expanded(
+                  child: _ProfileStatCell(
+                    icon: Icons.local_fire_department_rounded,
+                    iconColor: tokens.streak,
+                    value: '${profile.streakDays} j',
+                    label: 'Série',
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    TagPill(
-                      label: 'Niveau ${profile.currentLevel}',
-                      color: AppColors.brand,
-                      icon: Icons.workspace_premium_rounded,
-                    ),
-                    TagPill(
-                      label: '${profile.streakDays} j de suite',
-                      color: AppColors.streak,
-                      icon: Icons.local_fire_department_rounded,
-                    ),
-                    TagPill(
-                      label: '${profile.streakShields} bouclier(s)',
-                      color: AppColors.backend,
-                      icon: Icons.shield_rounded,
-                    ),
-                  ],
+                Container(width: 1, height: 28, color: tokens.border),
+                Expanded(
+                  child: _ProfileStatCell(
+                    icon: Icons.shield_rounded,
+                    iconColor: tokens.brandBright,
+                    value: '${profile.streakShields}',
+                    label: 'Boucliers',
+                  ),
                 ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProfileStatCell extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+
+  const _ProfileStatCell({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: iconColor),
+            const SizedBox(width: 4),
+            Text(
+              value,
+              style: context.text.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: context.text.labelSmall?.copyWith(
+            color: context.tokens.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }
