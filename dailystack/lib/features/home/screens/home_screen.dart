@@ -257,8 +257,6 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final bootstrap = homeState.bootstrap;
-    final tomorrowPreview = bootstrap?.tomorrowLessonPreview;
-    final isTomorrowCached = bootstrap?.tomorrowLessonDetail != null;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -284,69 +282,17 @@ class HomeScreen extends ConsumerWidget {
                   const NotificationOptInCard(),
                   _LevelMissionBanner(summary: bootstrap?.progressSummary),
                   const SizedBox(height: AppSpacing.md),
-                  if (tomorrowPreview != null &&
-                      MediaQuery.sizeOf(context).width >= 840)
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: _TodayLessonHero(
-                              lesson: lesson,
-                              onOpen: () async {
-                                await context.push('/lessons/${lesson.id}');
-                                await _refreshAll(ref);
-                              },
-                              onOpenExercises: () async {
-                                await context.push(
-                                  '/lessons/${lesson.id}/exercises',
-                                );
-                                await _refreshAll(ref);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            flex: 2,
-                            child: _TomorrowPreviewCard(
-                              lesson: tomorrowPreview,
-                              isOfflineReady: isTomorrowCached,
-                              onTap: () async {
-                                await context.push(
-                                  '/lessons/${tomorrowPreview.id}',
-                                );
-                                await _refreshAll(ref);
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    _TodayLessonHero(
-                      lesson: lesson,
-                      onOpen: () async {
-                        await context.push('/lessons/${lesson.id}');
-                        await _refreshAll(ref);
-                      },
-                      onOpenExercises: () async {
-                        await context.push('/lessons/${lesson.id}/exercises');
-                        await _refreshAll(ref);
-                      },
-                    ),
-                    if (tomorrowPreview != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      _TomorrowPreviewCard(
-                        lesson: tomorrowPreview,
-                        isOfflineReady: isTomorrowCached,
-                        onTap: () async {
-                          await context.push('/lessons/${tomorrowPreview.id}');
-                          await _refreshAll(ref);
-                        },
-                      ),
-                    ],
-                  ],
+                  _TodayLessonHero(
+                    lesson: lesson,
+                    onOpen: () async {
+                      await context.push('/lessons/${lesson.id}');
+                      await _refreshAll(ref);
+                    },
+                    onOpenExercises: () async {
+                      await context.push('/lessons/${lesson.id}/exercises');
+                      await _refreshAll(ref);
+                    },
+                  ),
                   _ReviewsCard(
                     reviews: bootstrap?.dueReviews ?? const [],
                     onTap: () async {
@@ -1059,87 +1005,6 @@ class _TodayLessonHero extends StatelessWidget {
               ],
             ),
           ),
-    );
-  }
-}
-
-class _TomorrowPreviewCard extends StatelessWidget {
-  final DailyLessonSummary lesson;
-  final bool isOfflineReady;
-  final VoidCallback onTap;
-
-  const _TomorrowPreviewCard({
-    required this.lesson,
-    required this.isOfflineReady,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final domainColor = DomainBadge.colorFor(lesson.domainCode);
-    final codePrefix =
-        (lesson.curriculumCode != null && lesson.curriculumCode!.isNotEmpty)
-            ? '${lesson.curriculumCode} · '
-            : '';
-
-    return SurfaceCard(
-      onTap: onTap,
-      borderColor: domainColor.withValues(alpha: 0.30),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                'APERÇU DE DEMAIN (J+1)',
-                style: context.text.labelSmall?.copyWith(
-                  color: context.palette.textMuted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              DomainBadge(domainCode: lesson.domainCode),
-              if (isOfflineReady)
-                const TagPill(
-                  label: 'Pré-chargé hors-ligne ✓',
-                  color: AppColors.success,
-                  icon: Icons.offline_pin_rounded,
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm + 2),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$codePrefix${lesson.title}',
-                      style: context.text.titleSmall,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${DailyLessonSummary.levelLabel(lesson.level)} · ${lesson.estimatedMinutes} min',
-                      style: context.text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: context.palette.textMuted,
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

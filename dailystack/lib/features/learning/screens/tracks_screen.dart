@@ -788,6 +788,7 @@ class _ModuleLessonsSheet extends StatelessWidget {
                 final isActive =
                     lesson.status == LessonProgressStatus.IN_PROGRESS ||
                         lesson.status == LessonProgressStatus.AVAILABLE;
+                final isLocked = lesson.status == LessonProgressStatus.LOCKED;
 
                 final (IconData icon, Color color, String label) = isDone
                     ? (Icons.check_rounded, tokens.success, 'Validée')
@@ -804,7 +805,22 @@ class _ModuleLessonsSheet extends StatelessWidget {
                   borderColor: isActive
                       ? tokens.brand.withValues(alpha: 0.5)
                       : tokens.border,
-                  onTap: () => onLessonTap(lesson.id),
+                  onTap: () {
+                    if (isLocked) {
+                      HapticFeedback.selectionClick();
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Terminez la leçon précédente pour débloquer ce cours.',
+                            ),
+                          ),
+                        );
+                      return;
+                    }
+                    onLessonTap(lesson.id);
+                  },
                   child: Row(
                     children: [
                       Container(
@@ -823,7 +839,11 @@ class _ModuleLessonsSheet extends StatelessWidget {
                           children: [
                             Text(
                               '${(index + 1).toString().padLeft(2, '0')} · ${lesson.title}',
-                              style: context.text.titleSmall,
+                              style: context.text.titleSmall?.copyWith(
+                                color: isLocked
+                                    ? tokens.textMuted
+                                    : tokens.textPrimary,
+                              ),
                             ),
                             Text(
                               '$label · ${lesson.estimatedMinutes} min',
@@ -834,10 +854,11 @@ class _ModuleLessonsSheet extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: tokens.textMuted,
-                      ),
+                      if (!isLocked)
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: tokens.textMuted,
+                        ),
                     ],
                   ),
                 );
