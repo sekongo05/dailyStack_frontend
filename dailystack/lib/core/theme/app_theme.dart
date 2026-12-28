@@ -4,15 +4,15 @@ import 'theme_tokens.dart';
 
 export 'theme_tokens.dart';
 
-/// Couleurs de marque et sémantiques (Charte « Obsidian Craft » : Graphite Pur, Émeraude & Ambre).
+/// Couleurs de marque et sémantiques (Charte « Violet Obsidian » : Graphite Pur, Violet Lumineux & Ambre).
 class AppColors {
   AppColors._();
 
-  // Marque (Émeraude électrique maîtrisé)
-  static const Color brand = Color(0xFF22C55E);
-  static const Color brandBright = Color(0xFF4ADE80);
-  static const Color brandDark = Color(0xFF15803D);
-  static const Color brandSoft = Color(0xFF052E16);
+  // Marque (Violet lumineux & précis)
+  static const Color brand = Color(0xFF7C3AED);
+  static const Color brandBright = Color(0xFFA78BFA);
+  static const Color brandDark = Color(0xFF5B21B6);
+  static const Color brandSoft = Color(0xFF1E103C);
 
   // Accent Flamme / Énergie quotidienne (Ambre cuivré & Or)
   static const Color flameGold = Color(0xFFFBBF24);
@@ -20,8 +20,9 @@ class AppColors {
   static const Color emblemBgBottom = Color(0xFF09090D);
   static const Color emblemBorder = Color(0xFF272732);
 
-  // Domaines
-  static const Color backend = Color(0xFF22C55E);
+  // Domaines (Java en Ambre, Spring Boot en Violet — le vert reste réservé aux succès quiz)
+  static const Color backend = Color(0xFFA78BFA);
+  static const Color javaAccent = Color(0xFFF59E0B);
   static const Color devops = Color(0xFF38BDF8);
 
   // Sémantiques

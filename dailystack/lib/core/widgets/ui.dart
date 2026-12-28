@@ -339,11 +339,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
     final tokens = context.tokens;
     final enabled = !widget.isLoading && widget.onPressed != null;
     final bgColor = enabled ? (widget.color ?? tokens.brand) : tokens.surfaceAlt;
-    final lipColor = enabled
-        ? (Color.lerp(bgColor, Colors.black, 0.34) ?? tokens.brandDark)
-        : tokens.border;
     final fgColor = enabled ? tokens.onBrand : tokens.textMuted;
-    final lipHeight = (enabled && !_pressed) ? 4.0 : 1.0;
 
     return Semantics(
       button: true,
@@ -363,70 +359,53 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           duration: const Duration(milliseconds: 90),
           scale: enabled && _pressed ? 0.985 : 1.0,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
+            duration: const Duration(milliseconds: 120),
             width: double.infinity,
-            margin: EdgeInsets.only(top: enabled && _pressed ? 2.5 : 0.0),
-            padding: EdgeInsets.only(bottom: lipHeight),
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             decoration: BoxDecoration(
-              color: lipColor,
+              color: enabled
+                  ? ( _pressed
+                      ? Color.lerp(bgColor, Colors.black, 0.14)
+                      : bgColor )
+                  : bgColor,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              boxShadow: enabled
-                  ? [
-                      BoxShadow(
-                        color: bgColor.withValues(alpha: 0.24),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              decoration: BoxDecoration(
-                color: enabled ? null : bgColor,
-                gradient: enabled
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.lerp(bgColor, Colors.white, 0.08) ?? bgColor,
-                          bgColor,
-                        ],
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: enabled
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : tokens.border,
+                width: 1,
               ),
-              alignment: Alignment.center,
-              child: widget.isLoading
-                  ? SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: fgColor,
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (widget.icon != null) ...[
-                          Icon(widget.icon, size: 20, color: fgColor),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        Flexible(
-                          child: Text(
-                            widget.label,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelLarge?.copyWith(
-                              color: fgColor,
-                              fontWeight: FontWeight.w700,
-                            ),
+            ),
+            alignment: Alignment.center,
+            child: widget.isLoading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: fgColor,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, size: 20, color: fgColor),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelLarge?.copyWith(
+                            color: fgColor,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
-            ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),

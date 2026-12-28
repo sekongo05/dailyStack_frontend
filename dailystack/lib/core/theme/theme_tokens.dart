@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 /// blocs de code, boutons, reflets), il suffit de modifier [AppThemeConfig.activePreset]
 /// ou d'ajouter un nouveau preset ici sans toucher aux écrans.
 enum AppThemePreset {
+  violetObsidian,
   obsidianCraft,
   cobaltStudio,
 }
@@ -14,7 +15,7 @@ class AppThemeConfig {
   AppThemeConfig._();
 
   /// Thème actif par défaut dans toute l'application.
-  static const AppThemePreset activePreset = AppThemePreset.obsidianCraft;
+  static const AppThemePreset activePreset = AppThemePreset.violetObsidian;
 }
 
 /// Tokens visuels sémantiques injectés dans [ThemeData.extensions].
@@ -120,12 +121,96 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   ) {
     final isDark = brightness == Brightness.dark;
     return switch (preset) {
+      AppThemePreset.violetObsidian =>
+        isDark ? violetDark : violetLight,
       AppThemePreset.obsidianCraft =>
         isDark ? obsidianDark : obsidianLight,
       AppThemePreset.cobaltStudio =>
         isDark ? cobaltDark : cobaltLight,
     };
   }
+
+  static const AppThemeTokens violetDark = AppThemeTokens(
+    background: Color(0xFF09090B),
+    surface: Color(0xFF121216),
+    surfaceAlt: Color(0xFF18181F),
+    surfaceElevated: Color(0xFF1D1D25),
+    border: Color(0xFF22222A),
+    specularHighlight: Color(0x12FFFFFF),
+    ambientGlow: Color(0xFF7C3AED),
+    cardShadowAlpha: 0.28,
+    textPrimary: Color(0xFFFAFAFA),
+    textBody: Color(0xFFE4E4E7),
+    textMuted: Color(0xFF8E8E9A),
+    brand: Color(0xFF7C3AED),
+    brandBright: Color(0xFFA78BFA),
+    brandDark: Color(0xFF5B21B6),
+    brandSoft: Color(0xFF1E103C),
+    onBrand: Color(0xFFFFFFFF),
+    success: Color(0xFF22C55E),
+    error: Color(0xFFEF4444),
+    warning: Color(0xFFF59E0B),
+    warningFg: Color(0xFFF59E0B),
+    streak: Color(0xFFF59E0B),
+    flameGold: Color(0xFFFBBF24),
+    dockBackground: Color(0xE614141A),
+    dockBorder: Color(0x17FFFFFF),
+    codeBackground: Color(0xFF0D0D12),
+    codeHeader: Color(0xFF14141B),
+    codeBorder: Color(0xFF23232E),
+    codeText: Color(0xFFE2E8F0),
+    codeMuted: Color(0xFF94A3B8),
+    codeLangAccent: Color(0xFFA78BFA),
+    codeKeyword: Color(0xFFC084FC),
+    codeString: Color(0xFF34D399),
+    codeComment: Color(0xFF64748B),
+    codeNumber: Color(0xFF38BDF8),
+    codeAnnotation: Color(0xFFFBBF24),
+    emblemBgTop: Color(0xFF15151C),
+    emblemBgBottom: Color(0xFF09090D),
+    emblemBorder: Color(0xFF272732),
+  );
+
+  static const AppThemeTokens violetLight = AppThemeTokens(
+    background: Color(0xFFFAF9F6),
+    surface: Color(0xFFFFFFFF),
+    surfaceAlt: Color(0xFFF1F1EE),
+    surfaceElevated: Color(0xFFFFFFFF),
+    border: Color(0xFFE5E7EB),
+    specularHighlight: Color(0x80FFFFFF),
+    ambientGlow: Color(0xFF7C3AED),
+    cardShadowAlpha: 0.04,
+    textPrimary: Color(0xFF111827),
+    textBody: Color(0xFF1F2937),
+    textMuted: Color(0xFF64748B),
+    brand: Color(0xFF7C3AED),
+    brandBright: Color(0xFF8B5CF6),
+    brandDark: Color(0xFF5B21B6),
+    brandSoft: Color(0xFFEDE9FE),
+    onBrand: Color(0xFFFFFFFF),
+    success: Color(0xFF16A34A),
+    error: Color(0xFFDC2626),
+    warning: Color(0xFFF59E0B),
+    warningFg: Color(0xFFB45309),
+    streak: Color(0xFFF59E0B),
+    flameGold: Color(0xFFFBBF24),
+    dockBackground: Color(0xF2FFFFFF),
+    dockBorder: Color(0xFFE5E7EB),
+    codeBackground: Color(0xFF0D0D12),
+    codeHeader: Color(0xFF14141B),
+    codeBorder: Color(0xFF23232E),
+    codeText: Color(0xFFE2E8F0),
+    codeMuted: Color(0xFF94A3B8),
+    codeLangAccent: Color(0xFFA78BFA),
+    codeKeyword: Color(0xFFC084FC),
+    codeString: Color(0xFF34D399),
+    codeComment: Color(0xFF64748B),
+    codeNumber: Color(0xFF38BDF8),
+    codeAnnotation: Color(0xFFFBBF24),
+    emblemBgTop: Color(0xFF15151C),
+    emblemBgBottom: Color(0xFF09090D),
+    emblemBorder: Color(0xFF272732),
+  );
 
   static const AppThemeTokens obsidianDark = AppThemeTokens(
     background: Color(0xFF09090B),
