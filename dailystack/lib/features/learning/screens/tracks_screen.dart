@@ -363,13 +363,12 @@ class _GameRopePath extends StatelessWidget {
     required this.onLessonTap,
   });
 
-  static const double _rowHeight = 96.0;
-  static const double _topPad = 28.0;
+  static const double _rowHeight = 124.0;
+  static const double _topPad = 24.0;
 
-  /// Position horizontale normalisée (0..1) en courbe en S façon carte de jeu.
+  /// Courbe sinusoïdale douce centrée (style Duolingo épuré).
   static double _xRatioFor(int index) {
-    const pattern = [0.16, 0.34, 0.84, 0.66];
-    return pattern[index % pattern.length];
+    return 0.50 + 0.18 * math.sin(index * 1.05);
   }
 
   @override
@@ -384,7 +383,7 @@ class _GameRopePath extends StatelessWidget {
           for (var i = 0; i < lessons.length; i++)
             Offset(
               width * _xRatioFor(i),
-              _topPad + i * _rowHeight + _rowHeight * 0.35,
+              _topPad + i * _rowHeight + 32.0,
             ),
         ];
 
@@ -431,38 +430,36 @@ class _GameRopePath extends StatelessWidget {
     final isActive = lesson.status == LessonProgressStatus.IN_PROGRESS ||
         lesson.status == LessonProgressStatus.AVAILABLE;
 
-    final double nodeSize = isActive ? 54.0 : 46.0;
-    final bool labelOnRight = _xRatioFor(index) < 0.50;
+    final double nodeSize = isActive ? 60.0 : 52.0;
+    final double labelWidth = math.min(220.0, maxWidth - 24.0);
+    final double labelLeft = (center.dx - labelWidth / 2)
+        .clamp(0.0, math.max(0.0, maxWidth - labelWidth));
 
-    final (IconData icon, Color nodeBg, Color nodeBorder, Color iconColor, String statusLabel) =
+    final (IconData icon, Color nodeBg, Color nodeBorder, Color iconColor) =
         switch (lesson.status) {
       LessonProgressStatus.COMPLETED => (
           Icons.check_rounded,
           tokens.success,
           tokens.success,
           Colors.white,
-          'Validée',
         ),
       LessonProgressStatus.IN_PROGRESS => (
           Icons.play_arrow_rounded,
           tokens.brand,
           tokens.brandBright,
           tokens.onBrand,
-          'En cours',
         ),
       LessonProgressStatus.AVAILABLE => (
           Icons.bolt_rounded,
           tokens.brand,
           tokens.brandBright,
           tokens.onBrand,
-          'À suivre',
         ),
       LessonProgressStatus.LOCKED => (
           Icons.lock_rounded,
           tokens.surfaceAlt,
           tokens.border,
           tokens.textMuted,
-          'Verrouillée',
         ),
     };
 
@@ -483,89 +480,9 @@ class _GameRopePath extends StatelessWidget {
       onLessonTap(lesson.id);
     }
 
-    final labelLeft = labelOnRight ? center.dx + nodeSize / 2 + 12 : 0.0;
-    final labelRight =
-        labelOnRight ? 0.0 : (maxWidth - center.dx) + nodeSize / 2 + 12;
-
     return Stack(
       children: [
-        // Carte d'intitulé reliée au nœud
-        Positioned(
-          left: labelLeft,
-          right: labelRight,
-          top: center.dy - 34,
-          child: Material(
-            color: isActive
-                ? tokens.brandSoft
-                : tokens.surfaceAlt.withValues(alpha: isLocked ? 0.55 : 0.90),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(
-                color: isActive
-                    ? tokens.brand.withValues(alpha: 0.70)
-                    : tokens.border,
-                width: isActive ? 1.4 : 1.0,
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: handleTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm + 4,
-                  vertical: AppSpacing.sm + 2,
-                ),
-                child: Column(
-                  crossAxisAlignment: labelOnRight
-                      ? CrossAxisAlignment.start
-                      : CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      lesson.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: labelOnRight ? TextAlign.start : TextAlign.end,
-                      style: context.text.titleSmall?.copyWith(
-                        fontSize: 13,
-                        color: isLocked ? tokens.textMuted : tokens.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (isLocked) ...[
-                          Icon(
-                            Icons.lock_rounded,
-                            size: 11,
-                            color: tokens.textMuted,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Flexible(
-                          child: Text(
-                            '$statusLabel · ${lesson.estimatedMinutes} min',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelSmall?.copyWith(
-                              color: isActive
-                                  ? tokens.brandBright
-                                  : isDone
-                                      ? tokens.success
-                                      : tokens.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Médaillon de la corde
+        // Médaillon cliquable sur la courbe
         Positioned(
           left: center.dx - nodeSize / 2,
           top: center.dy - nodeSize / 2,
@@ -579,11 +496,11 @@ class _GameRopePath extends StatelessWidget {
                 color: nodeBg,
                 border: Border.all(
                   color: nodeBorder,
-                  width: isActive ? 2.5 : 1.8,
+                  width: isActive ? 2.5 : 1.6,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
+                    color: Colors.black.withValues(alpha: 0.32),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -591,8 +508,65 @@ class _GameRopePath extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                size: isActive ? 24 : 20,
+                size: isActive ? 26 : 21,
                 color: iconColor,
+              ),
+            ),
+          ),
+        ),
+        // Titre + durée centrés sous le médaillon
+        Positioned(
+          left: labelLeft,
+          top: center.dy + nodeSize / 2 + 8,
+          width: labelWidth,
+          child: GestureDetector(
+            onTap: handleTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: isActive
+                    ? tokens.brandSoft
+                    : tokens.surface.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(
+                  color: isActive
+                      ? tokens.brand.withValues(alpha: 0.6)
+                      : tokens.border,
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    lesson.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: context.text.labelMedium?.copyWith(
+                      fontSize: 12.5,
+                      color: isLocked ? tokens.textMuted : tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    isDone
+                        ? 'Validée · ${lesson.estimatedMinutes} min'
+                        : isActive
+                            ? '${lesson.estimatedMinutes} min'
+                            : 'Verrouillée · ${lesson.estimatedMinutes} min',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: context.text.labelSmall?.copyWith(
+                      fontSize: 10.5,
+                      color: isActive
+                          ? tokens.brandBright
+                          : isDone
+                              ? tokens.success
+                              : tokens.textMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -602,7 +576,7 @@ class _GameRopePath extends StatelessWidget {
   }
 }
 
-/// Dessine une corde tressée courbe reliant chaque étape du parcours.
+/// Trace une liaison courbe fluide et épurée entre chaque étape du parcours.
 class _RopePainter extends CustomPainter {
   final List<Offset> centers;
   final List<DailyLessonSummary> lessons;
@@ -631,55 +605,41 @@ class _RopePainter extends CustomPainter {
       final nextUnlocked =
           lessons[i + 1].status != LessonProgressStatus.LOCKED;
 
-      final Color ropeColor;
+      final Color pathColor;
       if (currentDone && nextUnlocked) {
-        ropeColor = tokens.success;
+        pathColor = tokens.success.withValues(alpha: 0.75);
       } else if (nextUnlocked) {
-        ropeColor = tokens.brand;
+        pathColor = tokens.brand.withValues(alpha: 0.80);
       } else {
-        ropeColor = tokens.border;
+        pathColor = tokens.border;
       }
 
-      // Ombre sous la corde
-      canvas.drawPath(
-        segmentPath.shift(const Offset(0, 2)),
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.35)
+      if (nextUnlocked) {
+        canvas.drawPath(
+          segmentPath,
+          Paint()
+            ..color = pathColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.5
+            ..strokeCap = StrokeCap.round,
+        );
+      } else {
+        // Pointillés nets pour les étapes verrouillées
+        final dashPaint = Paint()
+          ..color = pathColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 9.0
-          ..strokeCap = StrokeCap.round,
-      );
+          ..strokeWidth = 3.0
+          ..strokeCap = StrokeCap.round;
 
-      // Corps principal de la corde
-      canvas.drawPath(
-        segmentPath,
-        Paint()
-          ..color = ropeColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 6.5
-          ..strokeCap = StrokeCap.round,
-      );
-
-      // Stries de cordage tressé le long de la courbe
-      final notchPaint = Paint()
-        ..color = Colors.black.withValues(alpha: nextUnlocked ? 0.28 : 0.40)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round;
-
-      for (final metric in segmentPath.computeMetrics()) {
-        const step = 11.0;
-        for (double d = 8.0; d < metric.length - 8.0; d += step) {
-          final tangent = metric.getTangentForOffset(d);
-          if (tangent == null) continue;
-          final angle = tangent.angle + math.pi / 3;
-          final dx = math.cos(angle) * 3.0;
-          final dy = math.sin(angle) * 3.0;
-          canvas.drawLine(
-            tangent.position - Offset(dx, dy),
-            tangent.position + Offset(dx, dy),
-            notchPaint,
-          );
+        for (final metric in segmentPath.computeMetrics()) {
+          const dashLen = 6.0;
+          const gapLen = 7.0;
+          double d = 0.0;
+          while (d < metric.length) {
+            final end = math.min(d + dashLen, metric.length);
+            canvas.drawPath(metric.extractPath(d, end), dashPaint);
+            d += dashLen + gapLen;
+          }
         }
       }
     }
