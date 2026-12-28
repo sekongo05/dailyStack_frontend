@@ -4,32 +4,32 @@ import 'theme_tokens.dart';
 
 export 'theme_tokens.dart';
 
-/// Couleurs de marque et sémantiques (Charte « Violet Obsidian » : Graphite Pur, Violet Lumineux & Ambre).
+/// Couleurs de marque et sémantiques (Charte « Matte Violet Obsidian » : sobre, mat et reposant).
 class AppColors {
   AppColors._();
 
-  // Marque (Violet lumineux & précis)
-  static const Color brand = Color(0xFF7C3AED);
-  static const Color brandBright = Color(0xFFA78BFA);
-  static const Color brandDark = Color(0xFF5B21B6);
-  static const Color brandSoft = Color(0xFF1E103C);
+  // Marque (Violet ardoise mat & feutré)
+  static const Color brand = Color(0xFF5B46B8);
+  static const Color brandBright = Color(0xFF7E6CC9);
+  static const Color brandDark = Color(0xFF43328E);
+  static const Color brandSoft = Color(0xFF161229);
 
-  // Accent Flamme / Énergie quotidienne (Ambre cuivré & Or)
-  static const Color flameGold = Color(0xFFFBBF24);
-  static const Color emblemBgTop = Color(0xFF15151C);
-  static const Color emblemBgBottom = Color(0xFF09090D);
-  static const Color emblemBorder = Color(0xFF272732);
+  // Accent Flamme / Énergie quotidienne (Ambre cuivré doux)
+  static const Color flameGold = Color(0xFFD9A043);
+  static const Color emblemBgTop = Color(0xFF121218);
+  static const Color emblemBgBottom = Color(0xFF07070A);
+  static const Color emblemBorder = Color(0xFF22222C);
 
-  // Domaines (Java en Ambre, Spring Boot en Violet — le vert reste réservé aux succès quiz)
-  static const Color backend = Color(0xFFA78BFA);
-  static const Color javaAccent = Color(0xFFF59E0B);
-  static const Color devops = Color(0xFF38BDF8);
+  // Domaines (Java en Ambre mat, Spring Boot en Violet mat — le vert reste réservé aux succès quiz)
+  static const Color backend = Color(0xFF7E6CC9);
+  static const Color javaAccent = Color(0xFFC9821E);
+  static const Color devops = Color(0xFF4EA0C9);
 
-  // Sémantiques
-  static const Color success = Color(0xFF22C55E);
-  static const Color error = Color(0xFFEF4444);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color streak = Color(0xFFF59E0B);
+  // Sémantiques adoucies
+  static const Color success = Color(0xFF1D9A52);
+  static const Color error = Color(0xFFC94444);
+  static const Color warning = Color(0xFFC9821E);
+  static const Color streak = Color(0xFFC9821E);
 
   // Neutres clairs (conservés pour compatibilité)
   static const Color lightBackground = Color(0xFFFAF9F6);
@@ -39,14 +39,14 @@ class AppColors {
   static const Color lightTextSecondary = Color(0xFF64748B);
   static const Color lightBorder = Color(0xFFE5E7EB);
 
-  // Neutres sombres ("Obsidian Craft" Graphite Pur)
-  static const Color darkBackground = Color(0xFF09090B);
-  static const Color darkSurface = Color(0xFF121216);
-  static const Color darkSurfaceAlt = Color(0xFF18181F);
-  static const Color darkTextPrimary = Color(0xFFFAFAFA);
-  static const Color darkTextBody = Color(0xFFE4E4E7);
-  static const Color darkTextSecondary = Color(0xFF8E8E9A);
-  static const Color darkBorder = Color(0xFF22222A);
+  // Neutres sombres ("Matte Obsidian" profond & reposant)
+  static const Color darkBackground = Color(0xFF070709);
+  static const Color darkSurface = Color(0xFF0E0E12);
+  static const Color darkSurfaceAlt = Color(0xFF14141A);
+  static const Color darkTextPrimary = Color(0xFFD4D4DC);
+  static const Color darkTextBody = Color(0xFFB4B4C0);
+  static const Color darkTextSecondary = Color(0xFF6E6E7C);
+  static const Color darkBorder = Color(0xFF1E1E26);
 }
 
 class AppSpacing {
