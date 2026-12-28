@@ -303,14 +303,18 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   MarkdownStyleSheet _inlineMarkdownStyle(
     BuildContext context, {
     TextStyle? baseStyle,
+    bool neutralizeEmphasis = false,
   }) {
     final pStyle = baseStyle ?? context.text.bodyLarge;
     return MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
       p: pStyle,
       pPadding: EdgeInsets.zero,
+      strong: neutralizeEmphasis ? pStyle : null,
       code: pStyle?.copyWith(
         fontFamily: 'monospace',
-        fontWeight: FontWeight.w600,
+        fontWeight: neutralizeEmphasis
+            ? (pStyle.fontWeight ?? FontWeight.w400)
+            : FontWeight.w600,
         backgroundColor: context.palette.surfaceAlt,
       ),
     );
@@ -746,6 +750,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                           data: sanitizeQuizMarkdown(opt.text),
                           styleSheet: _inlineMarkdownStyle(
                             context,
+                            neutralizeEmphasis: true,
                             baseStyle: context.text.bodyLarge?.copyWith(
                               fontWeight: isSelected
                                   ? FontWeight.w600
@@ -842,6 +847,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 data: sanitizeQuizMarkdown(opt.text),
                 styleSheet: _inlineMarkdownStyle(
                   context,
+                  neutralizeEmphasis: true,
                   baseStyle: context.text.bodyLarge?.copyWith(
                     fontWeight: (isSelected || isCorrectOption)
                         ? FontWeight.w600
