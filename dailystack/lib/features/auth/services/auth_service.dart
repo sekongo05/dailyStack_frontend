@@ -157,6 +157,7 @@ class AuthService {
   }
 
   Future<void> _saveTokens(AuthResponse auth) async {
+    await _localDb?.clearAll();
     await _client.storage.write(key: 'accessToken', value: auth.accessToken);
     await _client.storage.write(key: 'refreshToken', value: auth.refreshToken);
   }
