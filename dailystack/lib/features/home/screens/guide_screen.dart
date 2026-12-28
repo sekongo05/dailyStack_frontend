@@ -58,19 +58,19 @@ class GuideScreen extends StatelessWidget {
                   const _GuideStepCard(
                     step: '03',
                     icon: LucideIcons.brain,
-                    color: AppColors.devops,
+                    color: AppColors.backend,
                     title: 'Révisions au bon moment',
                     body:
-                        'Les notions vues reviennent automatiquement dans votre file de révision (1, 3, 6 jours…) juste avant que vous ne les oubliiez, selon vos réponses et votre niveau de confiance.',
+                        'Les notions vues reviennent automatiquement dans votre file de révision (1, 3, 6 jours…) juste avant que vous ne les oubliiez, selon vos réponses.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const _GuideStepCard(
                     step: '04',
                     icon: LucideIcons.flame,
                     color: AppColors.streak,
-                    title: 'Flamme, boucliers et classement',
+                    title: 'Flamme et boucliers de série',
                     body:
-                        'Valider votre séance maintient votre flamme. Toutes les 7 leçons terminées, vous gagnez un bouclier (jusqu’à 3) qui protège votre série en cas d’imprévu. Cumulez des XP pour grimper dans le classement hebdomadaire et global.',
+                        'Valider votre séance maintient votre flamme. Toutes les 7 leçons terminées, vous gagnez un bouclier (jusqu’à 3) qui protège votre série en cas d’imprévu.',
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(

@@ -386,7 +386,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           style: context.text.titleSmall,
                                         ),
                                         Text(
-                                          'Leçons, quiz, flamme, boucliers et classement expliqués.',
+                                          'Leçons, quiz, flamme et boucliers expliqués.',
                                           style: context.text.bodySmall,
                                         ),
                                       ],
