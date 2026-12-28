@@ -4,42 +4,42 @@ import 'theme_tokens.dart';
 
 export 'theme_tokens.dart';
 
-/// Couleurs de marque et sémantiques (Charte « Matte Violet Obsidian » : sobre, mat et reposant).
+/// Couleurs de marque et sémantiques (Charte « Clean Blue Light » : Blanc pur & Bleu Royal).
 class AppColors {
   AppColors._();
 
-  // Marque (Violet ardoise mat & feutré)
-  static const Color brand = Color(0xFF5B46B8);
-  static const Color brandBright = Color(0xFF7E6CC9);
-  static const Color brandDark = Color(0xFF43328E);
-  static const Color brandSoft = Color(0xFF161229);
+  // Marque (Bleu Royal net & contrasté)
+  static const Color brand = Color(0xFF2563EB);
+  static const Color brandBright = Color(0xFF1D4ED8);
+  static const Color brandDark = Color(0xFF1E40AF);
+  static const Color brandSoft = Color(0xFFEFF6FF);
 
-  // Accent Flamme / Énergie quotidienne (Ambre cuivré doux)
-  static const Color flameGold = Color(0xFFD9A043);
-  static const Color emblemBgTop = Color(0xFF121218);
-  static const Color emblemBgBottom = Color(0xFF07070A);
-  static const Color emblemBorder = Color(0xFF22222C);
+  // Accent Flamme / Énergie quotidienne
+  static const Color flameGold = Color(0xFFFBBF24);
+  static const Color emblemBgTop = Color(0xFF0F172A);
+  static const Color emblemBgBottom = Color(0xFF0F172A);
+  static const Color emblemBorder = Color(0xFF1E293B);
 
-  // Domaines (Java en Ambre mat, Spring Boot en Violet mat — le vert reste réservé aux succès quiz)
-  static const Color backend = Color(0xFF7E6CC9);
-  static const Color javaAccent = Color(0xFFC9821E);
-  static const Color devops = Color(0xFF4EA0C9);
+  // Domaines
+  static const Color backend = Color(0xFF2563EB);
+  static const Color javaAccent = Color(0xFFD97706);
+  static const Color devops = Color(0xFF0284C7);
 
-  // Sémantiques adoucies
-  static const Color success = Color(0xFF1D9A52);
-  static const Color error = Color(0xFFC94444);
-  static const Color warning = Color(0xFFC9821E);
-  static const Color streak = Color(0xFFC9821E);
+  // Sémantiques
+  static const Color success = Color(0xFF16A34A);
+  static const Color error = Color(0xFFDC2626);
+  static const Color warning = Color(0xFFD97706);
+  static const Color streak = Color(0xFFF59E0B);
 
-  // Neutres clairs (conservés pour compatibilité)
-  static const Color lightBackground = Color(0xFFFAF9F6);
+  // Neutres clairs ("Clean Blue Light")
+  static const Color lightBackground = Color(0xFFF8FAFC);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceAlt = Color(0xFFF1F1EE);
-  static const Color lightTextPrimary = Color(0xFF111827);
+  static const Color lightSurfaceAlt = Color(0xFFF1F5F9);
+  static const Color lightTextPrimary = Color(0xFF0F172A);
   static const Color lightTextSecondary = Color(0xFF64748B);
-  static const Color lightBorder = Color(0xFFE5E7EB);
+  static const Color lightBorder = Color(0xFFE2E8F0);
 
-  // Neutres sombres ("Matte Obsidian" profond & reposant)
+  // Neutres sombres (conservés pour compatibilité)
   static const Color darkBackground = Color(0xFF070709);
   static const Color darkSurface = Color(0xFF0E0E12);
   static const Color darkSurfaceAlt = Color(0xFF14141A);

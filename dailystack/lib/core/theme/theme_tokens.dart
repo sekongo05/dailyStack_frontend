@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 /// blocs de code, boutons, reflets), il suffit de modifier [AppThemeConfig.activePreset]
 /// ou d'ajouter un nouveau preset ici sans toucher aux écrans.
 enum AppThemePreset {
+  cleanBlueLight,
   violetObsidian,
   obsidianCraft,
   cobaltStudio,
@@ -15,7 +16,7 @@ class AppThemeConfig {
   AppThemeConfig._();
 
   /// Thème actif par défaut dans toute l'application.
-  static const AppThemePreset activePreset = AppThemePreset.violetObsidian;
+  static const AppThemePreset activePreset = AppThemePreset.cleanBlueLight;
 }
 
 /// Tokens visuels sémantiques injectés dans [ThemeData.extensions].
@@ -121,6 +122,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   ) {
     final isDark = brightness == Brightness.dark;
     return switch (preset) {
+      AppThemePreset.cleanBlueLight => cleanBlue,
       AppThemePreset.violetObsidian =>
         isDark ? violetDark : violetLight,
       AppThemePreset.obsidianCraft =>
@@ -129,6 +131,47 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
         isDark ? cobaltDark : cobaltLight,
     };
   }
+
+  static const AppThemeTokens cleanBlue = AppThemeTokens(
+    background: Color(0xFFF8FAFC),
+    surface: Color(0xFFFFFFFF),
+    surfaceAlt: Color(0xFFF1F5F9),
+    surfaceElevated: Color(0xFFFFFFFF),
+    border: Color(0xFFE2E8F0),
+    specularHighlight: Color(0x00FFFFFF),
+    ambientGlow: Color(0xFF2563EB),
+    cardShadowAlpha: 0.05,
+    textPrimary: Color(0xFF0F172A),
+    textBody: Color(0xFF334155),
+    textMuted: Color(0xFF64748B),
+    brand: Color(0xFF2563EB),
+    brandBright: Color(0xFF1D4ED8),
+    brandDark: Color(0xFF1E40AF),
+    brandSoft: Color(0xFFEFF6FF),
+    onBrand: Color(0xFFFFFFFF),
+    success: Color(0xFF16A34A),
+    error: Color(0xFFDC2626),
+    warning: Color(0xFFD97706),
+    warningFg: Color(0xFFB45309),
+    streak: Color(0xFFF59E0B),
+    flameGold: Color(0xFFFBBF24),
+    dockBackground: Color(0xF5FFFFFF),
+    dockBorder: Color(0xFFE2E8F0),
+    codeBackground: Color(0xFF0F172A),
+    codeHeader: Color(0xFF1E293B),
+    codeBorder: Color(0xFF334155),
+    codeText: Color(0xFFE2E8F0),
+    codeMuted: Color(0xFF94A3B8),
+    codeLangAccent: Color(0xFF38BDF8),
+    codeKeyword: Color(0xFFC084FC),
+    codeString: Color(0xFF34D399),
+    codeComment: Color(0xFF64748B),
+    codeNumber: Color(0xFF38BDF8),
+    codeAnnotation: Color(0xFFFBBF24),
+    emblemBgTop: Color(0xFF0F172A),
+    emblemBgBottom: Color(0xFF0F172A),
+    emblemBorder: Color(0xFF1E293B),
+  );
 
   static const AppThemeTokens violetDark = AppThemeTokens(
     background: Color(0xFF070709),
