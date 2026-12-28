@@ -46,7 +46,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   int _currentIndex = 0;
   int? _selectedOptionId;
   final List<int> _selectedOrderIds = [];
-  int _confidenceLevel = 2; // 1 = Difficile, 2 = Bien, 3 = Facile
   EvaluationResult? _result;
   int _earnedPoints = 0;
   int _correctCount = 0;
@@ -88,7 +87,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         _currentIndex = 0;
         _selectedOptionId = null;
         _selectedOrderIds.clear();
-        _confidenceLevel = 2;
         _result = null;
         _earnedPoints = 0;
         _correctCount = 0;
@@ -149,7 +147,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             selectedOptionId: selectedOpt,
             orderedOptionIds: orderedIds,
             submittedText: textAnswer,
-            confidenceLevel: _confidenceLevel,
+            confidenceLevel: 2,
           );
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -176,7 +174,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             selectedOptionId: selectedOpt,
             orderedOptionIds: orderedIds,
             submittedText: textAnswer,
-            confidenceLevel: _confidenceLevel,
+            confidenceLevel: 2,
           );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -205,7 +203,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         _currentIndex++;
         _selectedOptionId = null;
         _selectedOrderIds.clear();
-        _confidenceLevel = 2;
         _textController.clear();
         _result = null;
       });
@@ -256,7 +253,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       _currentIndex = 0;
       _selectedOptionId = null;
       _selectedOrderIds.clear();
-      _confidenceLevel = 2;
       _textController.clear();
       _result = null;
       _earnedPoints = 0;
@@ -592,26 +588,12 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
                   child: _result == null
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _ConfidenceSelector(
-                              selectedLevel: _confidenceLevel,
-                              onChanged: (lvl) {
-                                HapticFeedback.selectionClick();
-                                setState(() => _confidenceLevel = lvl);
-                              },
-                            ),
-                            const SizedBox(height: AppSpacing.sm + 2),
-                            PrimaryButton(
-                              label: isOrdering
-                                  ? 'Valider l\'ordre (${_selectedOrderIds.length}/${options.length})'
-                                  : 'Valider ma réponse',
-                              isLoading: _isSubmitting,
-                              onPressed: canSubmit ? _submit : null,
-                            ),
-                          ],
+                      ? PrimaryButton(
+                          label: isOrdering
+                              ? 'Valider l\'ordre (${_selectedOrderIds.length}/${options.length})'
+                              : 'Valider ma réponse',
+                          isLoading: _isSubmitting,
+                          onPressed: canSubmit ? _submit : null,
                         )
                       : PrimaryButton(
                           label: isLast ? 'Voir mon bilan' : 'Défi suivant',
@@ -972,75 +954,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ConfidenceSelector extends StatelessWidget {
-  final int selectedLevel;
-  final ValueChanged<int> onChanged;
-
-  const _ConfidenceSelector({
-    required this.selectedLevel,
-    required this.onChanged,
-  });
-
-  static const _items = [
-    (level: 1, label: 'Difficile', color: AppColors.warning),
-    (level: 2, label: 'Bien', color: AppColors.brand),
-    (level: 3, label: 'Facile', color: AppColors.success),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          'Ressenti :',
-          style: context.text.labelMedium?.copyWith(
-            color: context.palette.textMuted,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        for (final item in _items) ...[
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: ChoiceChip(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                labelPadding: EdgeInsets.zero,
-                label: SizedBox(
-                  width: double.infinity,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
-                      style: context.text.labelSmall?.copyWith(
-                        color: selectedLevel == item.level
-                            ? item.color
-                            : context.palette.textMuted,
-                        fontWeight: selectedLevel == item.level
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-                selected: selectedLevel == item.level,
-                selectedColor: item.color.withValues(alpha: 0.14),
-                side: BorderSide(
-                  color: selectedLevel == item.level
-                      ? item.color.withValues(alpha: 0.6)
-                      : context.palette.border,
-                ),
-                onSelected: (_) => onChanged(item.level),
-              ),
-            ),
-          ),
-        ],
-      ],
     );
   }
 }
