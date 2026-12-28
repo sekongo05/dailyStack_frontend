@@ -123,7 +123,11 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
     });
   }
 
-  List<TextSpan> _highlightCode(String source, TextStyle baseStyle) {
+  List<TextSpan> _highlightCode(
+    String source,
+    TextStyle baseStyle,
+    AppThemeTokens tokens,
+  ) {
     final spans = <TextSpan>[];
     var cursor = 0;
 
@@ -137,7 +141,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
           TextSpan(
             text: token,
             style: baseStyle.copyWith(
-              color: const Color(0xFF64748B),
+              color: tokens.codeComment,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -146,7 +150,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
         spans.add(
           TextSpan(
             text: token,
-            style: baseStyle.copyWith(color: const Color(0xFF34D399)),
+            style: baseStyle.copyWith(color: tokens.codeString),
           ),
         );
       } else if (match.namedGroup('annotation') != null) {
@@ -154,7 +158,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
           TextSpan(
             text: token,
             style: baseStyle.copyWith(
-              color: const Color(0xFFFBBF24),
+              color: tokens.codeAnnotation,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -164,7 +168,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
           TextSpan(
             text: token,
             style: baseStyle.copyWith(
-              color: const Color(0xFF38BDF8),
+              color: tokens.codeKeyword,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -173,7 +177,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
         spans.add(
           TextSpan(
             text: token,
-            style: baseStyle.copyWith(color: const Color(0xFFC084FC)),
+            style: baseStyle.copyWith(color: tokens.codeNumber),
           ),
         );
       } else {
@@ -193,6 +197,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
     final (cleanCode, fenceLang) = IdeCodeBlock.stripOuterFence(widget.code);
     if (cleanCode.isEmpty) return const SizedBox.shrink();
 
+    final tokens = context.tokens;
     final langBadge = IdeCodeBlock.inferLanguage(
       cleanCode,
       widget.language ?? fenceLang,
@@ -201,16 +206,16 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
     final monoStyle = GoogleFonts.jetBrainsMono(
       fontSize: 13,
       height: 1.55,
-      color: const Color(0xFFE2E8F0),
+      color: tokens.codeText,
     );
 
     return Container(
       width: double.infinity,
       margin: widget.margin,
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D12),
+        color: tokens.codeBackground,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: const Color(0xFF23232E)),
+        border: Border.all(color: tokens.codeBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.24),
@@ -228,19 +233,19 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
               horizontal: AppSpacing.md,
               vertical: 8,
             ),
-            decoration: const BoxDecoration(
-              color: Color(0xFF14141B),
+            decoration: BoxDecoration(
+              color: tokens.codeHeader,
               border: Border(
-                bottom: BorderSide(color: Color(0xFF23232E)),
+                bottom: BorderSide(color: tokens.codeBorder),
               ),
             ),
             child: Row(
               children: [
-                const _MacDot(color: Color(0xFFEF4444)),
+                _MacDot(color: tokens.error),
                 const SizedBox(width: 6),
-                const _MacDot(color: Color(0xFFF59E0B)),
+                _MacDot(color: tokens.warning),
                 const SizedBox(width: 6),
-                const _MacDot(color: Color(0xFF10B981)),
+                _MacDot(color: tokens.success),
                 const SizedBox(width: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -248,10 +253,10 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.14),
+                    color: tokens.codeLangAccent.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: const Color(0xFF38BDF8).withValues(alpha: 0.30),
+                      color: tokens.codeLangAccent.withValues(alpha: 0.30),
                     ),
                   ),
                   child: Text(
@@ -260,7 +265,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
-                      color: const Color(0xFF38BDF8),
+                      color: tokens.codeLangAccent,
                     ),
                   ),
                 ),
@@ -283,17 +288,13 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
                                 ? Icons.check_rounded
                                 : Icons.copy_rounded,
                             size: 14,
-                            color: _copied
-                                ? AppColors.success
-                                : const Color(0xFF94A3B8),
+                            color: _copied ? tokens.success : tokens.codeMuted,
                           ),
                           const SizedBox(width: 5),
                           Text(
                             _copied ? 'Copié ✓' : 'Copier',
                             style: context.text.labelSmall?.copyWith(
-                              color: _copied
-                                  ? AppColors.success
-                                  : const Color(0xFF94A3B8),
+                              color: _copied ? tokens.success : tokens.codeMuted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -311,7 +312,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
             child: SelectableText.rich(
               TextSpan(
                 style: monoStyle,
-                children: _highlightCode(cleanCode, monoStyle),
+                children: _highlightCode(cleanCode, monoStyle, tokens),
               ),
             ),
           ),

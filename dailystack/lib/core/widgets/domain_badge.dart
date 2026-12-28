@@ -15,9 +15,14 @@ class DomainBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final code = domainCode.toUpperCase();
+    final Color badgeColor = switch (code) {
+      'JAVA' => AppColors.javaAccent,
+      _ => context.tokens.brandBright,
+    };
     return TagPill(
       label: 'Java & Spring Boot',
-      color: colorFor(domainCode),
+      color: badgeColor,
       icon: iconFor(domainCode),
     );
   }

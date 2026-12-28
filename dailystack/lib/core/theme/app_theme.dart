@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'theme_tokens.dart';
 
-/// Couleurs de marque et sémantiques (Charte « Obsidian Craft » : Graphite Pur, Émeraude & Ambre).
+export 'theme_tokens.dart';
+
+/// Couleurs de marque et sémantiques (Charte « Violet Obsidian » : Graphite Pur, Violet Lumineux & Ambre).
 class AppColors {
   AppColors._();
 
-  // Marque (Émeraude électrique maîtrisé)
-  static const Color brand = Color(0xFF22C55E);
-  static const Color brandBright = Color(0xFF4ADE80);
-  static const Color brandDark = Color(0xFF15803D);
-  static const Color brandSoft = Color(0xFF052E16);
+  // Marque (Violet lumineux & précis)
+  static const Color brand = Color(0xFF7C3AED);
+  static const Color brandBright = Color(0xFFA78BFA);
+  static const Color brandDark = Color(0xFF5B21B6);
+  static const Color brandSoft = Color(0xFF1E103C);
 
   // Accent Flamme / Énergie quotidienne (Ambre cuivré & Or)
   static const Color flameGold = Color(0xFFFBBF24);
@@ -17,8 +20,9 @@ class AppColors {
   static const Color emblemBgBottom = Color(0xFF09090D);
   static const Color emblemBorder = Color(0xFF272732);
 
-  // Domaines
-  static const Color backend = Color(0xFF22C55E);
+  // Domaines (Java en Ambre, Spring Boot en Violet — le vert reste réservé aux succès quiz)
+  static const Color backend = Color(0xFFA78BFA);
+  static const Color javaAccent = Color(0xFFF59E0B);
   static const Color devops = Color(0xFF38BDF8);
 
   // Sémantiques
@@ -111,59 +115,69 @@ class AppPalette extends ThemeExtension<AppPalette> {
 }
 
 extension AppThemeContext on BuildContext {
-  AppPalette get palette => Theme.of(this).extension<AppPalette>()!;
+  AppThemeTokens get tokens =>
+      Theme.of(this).extension<AppThemeTokens>() ??
+      AppThemeTokens.forPreset(
+        AppThemeConfig.activePreset,
+        Theme.of(this).brightness,
+      );
+  AppPalette get palette =>
+      Theme.of(this).extension<AppPalette>() ??
+      (Theme.of(this).brightness == Brightness.dark
+          ? AppPalette.dark
+          : AppPalette.light);
   TextTheme get text => Theme.of(this).textTheme;
   ColorScheme get colors => Theme.of(this).colorScheme;
-  Color get warningFg => Theme.of(this).brightness == Brightness.dark
-      ? AppColors.warning
-      : const Color(0xFFB45309);
+  Color get warningFg => tokens.warningFg;
 }
 
 class AppTheme {
   AppTheme._();
 
-  static ThemeData light() => _build(
+  static ThemeData light([
+    AppThemePreset preset = AppThemeConfig.activePreset,
+  ]) =>
+      _build(
         brightness: Brightness.light,
-        background: AppColors.lightBackground,
-        surface: AppColors.lightSurface,
-        textPrimary: AppColors.lightTextPrimary,
-        palette: AppPalette.light,
+        tokens: AppThemeTokens.forPreset(preset, Brightness.light),
       );
 
-  static ThemeData dark() => _build(
+  static ThemeData dark([
+    AppThemePreset preset = AppThemeConfig.activePreset,
+  ]) =>
+      _build(
         brightness: Brightness.dark,
-        background: AppColors.darkBackground,
-        surface: AppColors.darkSurface,
-        textPrimary: AppColors.darkTextPrimary,
-        palette: AppPalette.dark,
+        tokens: AppThemeTokens.forPreset(preset, Brightness.dark),
       );
 
   static ThemeData _build({
     required Brightness brightness,
-    required Color background,
-    required Color surface,
-    required Color textPrimary,
-    required AppPalette palette,
+    required AppThemeTokens tokens,
   }) {
     final isDark = brightness == Brightness.dark;
-    final activeBrand = isDark ? AppColors.brandBright : AppColors.brand;
+    final activeBrand = isDark ? tokens.brandBright : tokens.brand;
+    final palette = AppPalette(
+      surfaceAlt: tokens.surfaceAlt,
+      border: tokens.border,
+      textMuted: tokens.textMuted,
+    );
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.brand,
+      seedColor: tokens.brand,
       brightness: brightness,
     ).copyWith(
       primary: activeBrand,
-      onPrimary: Colors.white,
-      surface: surface,
-      onSurface: textPrimary,
-      error: AppColors.error,
-      outline: palette.border,
-      outlineVariant: palette.border,
+      onPrimary: tokens.onBrand,
+      surface: tokens.surface,
+      onSurface: tokens.textPrimary,
+      error: tokens.error,
+      outline: tokens.border,
+      outlineVariant: tokens.border,
     );
 
     final textTheme = _textTheme(
-      textPrimary,
-      isDark ? AppColors.darkTextBody : textPrimary,
-      palette.textMuted,
+      tokens.textPrimary,
+      tokens.textBody,
+      tokens.textMuted,
     );
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -174,34 +188,34 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: background,
+      scaffoldBackgroundColor: tokens.background,
       textTheme: textTheme,
-      extensions: [palette],
+      extensions: [tokens, palette],
       splashFactory: InkSparkle.splashFactory,
-      dividerTheme: DividerThemeData(color: palette.border, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(color: tokens.border, thickness: 1, space: 1),
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
-        foregroundColor: textPrimary,
+        backgroundColor: tokens.background,
+        foregroundColor: tokens.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: tokens.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: palette.border),
+          side: BorderSide(color: tokens.border),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.brand,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: palette.surfaceAlt,
-          disabledForegroundColor: palette.textMuted,
+          backgroundColor: tokens.brand,
+          foregroundColor: tokens.onBrand,
+          disabledBackgroundColor: tokens.surfaceAlt,
+          disabledForegroundColor: tokens.textMuted,
           elevation: 0,
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -218,17 +232,17 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: textPrimary,
+          foregroundColor: tokens.textPrimary,
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          side: BorderSide(color: palette.border, width: 1.5),
+          side: BorderSide(color: tokens.border, width: 1.5),
           shape: buttonShape,
           textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.brand,
+          foregroundColor: activeBrand,
           minimumSize: const Size(44, 44),
           shape: buttonShape,
           textStyle: buttonText,
@@ -239,57 +253,57 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? AppColors.darkSurfaceAlt : AppColors.lightSurface,
+        fillColor: isDark ? tokens.surfaceAlt : tokens.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintStyle: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
-        labelStyle: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
-        prefixIconColor: palette.textMuted,
+        hintStyle: textTheme.bodyMedium?.copyWith(color: tokens.textMuted),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: tokens.textMuted),
+        prefixIconColor: tokens.textMuted,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: palette.border),
+          borderSide: BorderSide(color: tokens.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: palette.border),
+          borderSide: BorderSide(color: tokens.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(
-            color: isDark ? AppColors.brandBright : AppColors.brand,
+            color: activeBrand,
             width: 1.5,
           ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.error, width: 1.2),
+          borderSide: BorderSide(color: tokens.error, width: 1.2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+          borderSide: BorderSide(color: tokens.error, width: 1.5),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: surface,
-        selectedColor: isDark ? AppColors.brand.withValues(alpha: 0.25) : AppColors.brandSoft,
-        side: BorderSide(color: palette.border),
+        backgroundColor: tokens.surface,
+        selectedColor: isDark ? tokens.brand.withValues(alpha: 0.25) : tokens.brandSoft,
+        side: BorderSide(color: tokens.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
         labelStyle: textTheme.labelMedium,
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
+        backgroundColor: tokens.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         height: 68,
-        indicatorColor: AppColors.brand.withValues(alpha: 0.18),
+        indicatorColor: tokens.brand.withValues(alpha: 0.18),
         indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? AppColors.brandBright : palette.textMuted,
+            color: selected ? activeBrand : tokens.textMuted,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -297,36 +311,36 @@ class AppTheme {
           return textTheme.labelSmall?.copyWith(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.brandBright : palette.textMuted,
+            color: selected ? activeBrand : tokens.textMuted,
           );
         }),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppColors.brand,
-        linearTrackColor: palette.surfaceAlt,
-        circularTrackColor: palette.surfaceAlt,
+        color: tokens.brand,
+        linearTrackColor: tokens.surfaceAlt,
+        circularTrackColor: tokens.surfaceAlt,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+          (s) => s.contains(WidgetState.selected) ? tokens.onBrand : null,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.brand : null,
+          (s) => s.contains(WidgetState.selected) ? tokens.brand : null,
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           selectedBackgroundColor:
-              isDark ? AppColors.brand.withValues(alpha: 0.25) : AppColors.brandSoft,
-          selectedForegroundColor: isDark ? Colors.white : AppColors.brandDark,
-          side: BorderSide(color: palette.border),
+              isDark ? tokens.brand.withValues(alpha: 0.25) : tokens.brandSoft,
+          selectedForegroundColor: isDark ? tokens.textPrimary : tokens.brandDark,
+          side: BorderSide(color: tokens.border),
           textStyle: textTheme.labelMedium,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         ),
       ),
       listTileTheme: ListTileThemeData(
-        iconColor: palette.textMuted,
+        iconColor: tokens.textMuted,
         titleTextStyle: textTheme.titleSmall,
         subtitleTextStyle: textTheme.bodySmall,
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -334,11 +348,13 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? AppColors.darkSurfaceAlt : AppColors.lightTextPrimary,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
+        backgroundColor: isDark ? tokens.surfaceAlt : tokens.textPrimary,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: isDark ? tokens.textPrimary : tokens.surface,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
       ),
-      badgeTheme: const BadgeThemeData(backgroundColor: AppColors.error),
+      badgeTheme: BadgeThemeData(backgroundColor: tokens.error),
     );
   }
 

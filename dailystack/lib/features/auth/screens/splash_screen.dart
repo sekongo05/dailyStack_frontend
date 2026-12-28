@@ -62,8 +62,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return Scaffold(
-      backgroundColor: AppColors.darkBackground,
+      backgroundColor: tokens.background,
       body: Stack(
         children: [
           Positioned.fill(
@@ -73,8 +74,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   center: const Alignment(0, -0.2),
                   radius: 0.85,
                   colors: [
-                    AppColors.brand.withValues(alpha: 0.14),
-                    AppColors.darkBackground,
+                    tokens.ambientGlow.withValues(alpha: 0.14),
+                    tokens.background,
                   ],
                 ),
               ),
@@ -89,7 +90,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 Text(
                   'DailyStack',
                   style: context.text.headlineLarge?.copyWith(
-                    color: AppColors.darkTextPrimary,
+                    color: tokens.textPrimary,
                     letterSpacing: -0.8,
                   ),
                 ),
@@ -97,17 +98,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 Text(
                   'Java · Spring Boot · 5 min/jour',
                   style: context.text.bodySmall?.copyWith(
-                    color: AppColors.darkTextSecondary,
+                    color: tokens.textMuted,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                const SizedBox(
+                SizedBox(
                   width: 26,
                   height: 26,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.6,
                     strokeCap: StrokeCap.round,
-                    color: AppColors.brandBright,
+                    color: tokens.brandBright,
                   ),
                 ),
               ],

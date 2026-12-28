@@ -236,10 +236,10 @@ class _MainShell extends ConsumerWidget {
                 height: 66,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF14141A).withValues(alpha: 0.90),
+                  color: context.tokens.dockBackground,
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.09),
+                    color: context.tokens.dockBorder,
                     width: 1,
                   ),
                   boxShadow: [
@@ -290,6 +290,7 @@ class _ObsidianDockItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -299,7 +300,7 @@ class _ObsidianDockItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.brand.withValues(alpha: 0.16)
+              ? tokens.brand.withValues(alpha: 0.16)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(22),
         ),
@@ -310,7 +311,7 @@ class _ObsidianDockItem extends StatelessWidget {
             Icon(
               icon,
               size: 21,
-              color: selected ? AppColors.brandBright : context.palette.textMuted,
+              color: selected ? tokens.brandBright : tokens.textMuted,
             ),
             const SizedBox(height: 3),
             Text(
@@ -320,7 +321,7 @@ class _ObsidianDockItem extends StatelessWidget {
               style: context.text.labelSmall?.copyWith(
                 fontSize: 10.5,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? AppColors.brandBright : context.palette.textMuted,
+                color: selected ? tokens.brandBright : tokens.textMuted,
               ),
             ),
           ],

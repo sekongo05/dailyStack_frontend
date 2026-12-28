@@ -79,19 +79,20 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.tokens;
     final radius = BorderRadius.circular(AppRadius.lg);
-    final baseBg = color ?? context.colors.surface;
+    final baseBg = color ?? tokens.surface;
     final subtleBorder = borderColor ??
         (isDark
             ? Colors.white.withValues(alpha: 0.07)
-            : context.palette.border);
+            : tokens.border);
 
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.04),
+            color: Colors.black.withValues(alpha: tokens.cardShadowAlpha),
             blurRadius: isDark ? 16 : 12,
             offset: const Offset(0, 6),
           ),
@@ -118,7 +119,7 @@ class SurfaceCard extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.white.withValues(alpha: 0.03),
+                        tokens.specularHighlight,
                         Colors.transparent,
                       ],
                       stops: const [0.0, 0.35],
@@ -335,15 +336,10 @@ class _PrimaryButtonState extends State<PrimaryButton> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final enabled = !widget.isLoading && widget.onPressed != null;
-    final bgColor = enabled
-        ? (widget.color ?? AppColors.brand)
-        : context.palette.surfaceAlt;
-    final lipColor = enabled
-        ? (Color.lerp(bgColor, Colors.black, 0.34) ?? AppColors.brandDark)
-        : context.palette.border;
-    final fgColor = enabled ? const Color(0xFF04140E) : context.palette.textMuted;
-    final lipHeight = (enabled && !_pressed) ? 4.0 : 1.0;
+    final bgColor = enabled ? (widget.color ?? tokens.brand) : tokens.surfaceAlt;
+    final fgColor = enabled ? tokens.onBrand : tokens.textMuted;
 
     return Semantics(
       button: true,
@@ -363,70 +359,53 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           duration: const Duration(milliseconds: 90),
           scale: enabled && _pressed ? 0.985 : 1.0,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
+            duration: const Duration(milliseconds: 120),
             width: double.infinity,
-            margin: EdgeInsets.only(top: enabled && _pressed ? 2.5 : 0.0),
-            padding: EdgeInsets.only(bottom: lipHeight),
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             decoration: BoxDecoration(
-              color: lipColor,
+              color: enabled
+                  ? ( _pressed
+                      ? Color.lerp(bgColor, Colors.black, 0.14)
+                      : bgColor )
+                  : bgColor,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              boxShadow: enabled
-                  ? [
-                      BoxShadow(
-                        color: bgColor.withValues(alpha: 0.24),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              decoration: BoxDecoration(
-                color: enabled ? null : bgColor,
-                gradient: enabled
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.lerp(bgColor, Colors.white, 0.08) ?? bgColor,
-                          bgColor,
-                        ],
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: enabled
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : tokens.border,
+                width: 1,
               ),
-              alignment: Alignment.center,
-              child: widget.isLoading
-                  ? SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: fgColor,
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (widget.icon != null) ...[
-                          Icon(widget.icon, size: 20, color: fgColor),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        Flexible(
-                          child: Text(
-                            widget.label,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelLarge?.copyWith(
-                              color: fgColor,
-                              fontWeight: FontWeight.w700,
-                            ),
+            ),
+            alignment: Alignment.center,
+            child: widget.isLoading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: fgColor,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, size: 20, color: fgColor),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelLarge?.copyWith(
+                            color: fgColor,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
-            ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),

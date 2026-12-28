@@ -283,7 +283,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         backgroundColor: context.palette.surfaceAlt,
       ),
       codeblockDecoration: BoxDecoration(
-        color: const Color(0xFF0B1120),
+        color: context.tokens.codeBackground,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       codeblockPadding: EdgeInsets.zero,
