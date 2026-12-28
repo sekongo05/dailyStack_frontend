@@ -1116,6 +1116,20 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     }
 
     if (_error != null || _lesson == null) {
+      final isLockedError = (_error ?? '').toLowerCase().contains('verrouill');
+      if (isLockedError) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Cours verrouillé')),
+          body: AppEmptyView(
+            title: 'Cours verrouillé',
+            subtitle:
+                'Terminez d’abord la leçon précédente pour débloquer ce cours.',
+            icon: Icons.lock_rounded,
+            actionLabel: 'Retour au parcours',
+            onAction: () => context.go('/tracks'),
+          ),
+        );
+      }
       return Scaffold(
         appBar: AppBar(title: const Text('Leçon')),
         body: AppErrorView(
