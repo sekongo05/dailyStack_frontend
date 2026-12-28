@@ -85,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       badge: 'CONNEXION',
       title: 'Bon retour',
       subtitle:
-          'Reprenez votre séance quotidienne Backend & DevOps là où vous l’avez laissée.',
+          'Reprenez votre séance quotidienne Java & Spring Boot là où vous l’avez laissée.',
       children: [
         if (_errorMessage != null) ...[
           InlineError(message: _errorMessage!),

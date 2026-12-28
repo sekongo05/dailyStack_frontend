@@ -180,8 +180,11 @@ class TracksScreen extends ConsumerWidget {
     final tracksState = ref.watch(tracksNotifierProvider);
     final notifier = ref.read(tracksNotifierProvider.notifier);
 
+    final backendTracks = tracksState.tracks
+        .where((t) => t.domainCode.toUpperCase() == 'BACKEND')
+        .toList();
     final visibleTracks = tracksState.onlyTodo
-        ? tracksState.tracks
+        ? backendTracks
             .where(
               (t) => t.lessons.any(
                 (l) =>
@@ -190,14 +193,14 @@ class TracksScreen extends ConsumerWidget {
               ),
             )
             .toList()
-        : tracksState.tracks;
+        : backendTracks;
 
     return Scaffold(
       body: Column(
         children: [
           const ScreenHeader(
             title: 'Apprendre',
-            subtitle: 'Parcours progressifs Backend & DevOps',
+            subtitle: 'Parcours progressifs Java & Spring Boot',
           ),
           _buildFilters(tracksState, notifier),
           Expanded(
@@ -274,19 +277,10 @@ class TracksScreen extends ConsumerWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           FilterChip(
-            label: const Text('Backend'),
+            label: const Text('Java & Spring Boot'),
             selected: state.selectedDomain == 'BACKEND',
             onSelected: (_) => notifier.setFilters(
               domain: state.selectedDomain == 'BACKEND' ? null : 'BACKEND',
-              updateDomain: true,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          FilterChip(
-            label: const Text('DevOps'),
-            selected: state.selectedDomain == 'DEVOPS',
-            onSelected: (_) => notifier.setFilters(
-              domain: state.selectedDomain == 'DEVOPS' ? null : 'DEVOPS',
               updateDomain: true,
             ),
           ),

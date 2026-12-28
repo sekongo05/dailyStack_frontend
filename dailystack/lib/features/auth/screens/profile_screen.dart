@@ -455,21 +455,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       _hasUnsavedChanges = true;
                                     }),
                                   ),
-                                  const Divider(
-                                    indent: AppSpacing.md,
-                                    endIndent: AppSpacing.md,
-                                  ),
-                                  SwitchListTile(
-                                    title: const Text('Veille tech importante'),
-                                    subtitle: const Text(
-                                      'Alertes critiques uniquement',
-                                    ),
-                                    value: _notifyImportantNews,
-                                    onChanged: (v) => setState(() {
-                                      _notifyImportantNews = v;
-                                      _hasUnsavedChanges = true;
-                                    }),
-                                  ),
                                   if (isWebNotificationSupported) ...[
                                     const Divider(
                                       indent: AppSpacing.md,

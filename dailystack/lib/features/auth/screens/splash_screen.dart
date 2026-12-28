@@ -81,7 +81,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Backend · DevOps · Veille Tech',
+                  'Java · Spring Boot · 5 min/jour',
                   style: context.text.bodySmall?.copyWith(
                     color: AppColors.darkTextSecondary,
                   ),

@@ -132,7 +132,7 @@ class ProgressScreen extends ConsumerWidget {
         children: [
           const ScreenHeader(
             title: 'Progrès',
-            subtitle: 'Votre maîtrise Backend & DevOps',
+            subtitle: 'Votre maîtrise Java & Spring Boot',
           ),
           Expanded(
             child: progState.isLoading && summary == null
@@ -251,12 +251,6 @@ class ProgressScreen extends ConsumerWidget {
                                     domainCode: 'BACKEND',
                                     percent: summary.backendCompletionPercent,
                                     color: AppColors.backend,
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
-                                  _DomainProgressRow(
-                                    domainCode: 'DEVOPS',
-                                    percent: summary.devopsCompletionPercent,
-                                    color: AppColors.devops,
                                   ),
                                   const SizedBox(height: AppSpacing.md),
                                   const Divider(),
@@ -523,15 +517,7 @@ class _ActivityHeatmapCard extends StatelessWidget {
                 children: [
                   const _LegendSwatch(color: AppColors.backend),
                   const SizedBox(width: 5),
-                  Text('Backend', style: context.text.bodySmall),
-                ],
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const _LegendSwatch(color: AppColors.devops),
-                  const SizedBox(width: 5),
-                  Text('DevOps', style: context.text.bodySmall),
+                  Text('Java & Spring Boot', style: context.text.bodySmall),
                 ],
               ),
               Row(

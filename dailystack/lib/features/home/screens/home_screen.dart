@@ -1307,17 +1307,9 @@ class _DomainProgressMiniCard extends StatelessWidget {
           children: [
             Expanded(
               child: _MiniDomainBar(
-                label: 'Backend',
+                label: 'Java & Spring Boot',
                 percent: summary!.backendCompletionPercent,
                 color: AppColors.backend,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: _MiniDomainBar(
-                label: 'DevOps',
-                percent: summary!.devopsCompletionPercent,
-                color: AppColors.devops,
               ),
             ),
           ],
