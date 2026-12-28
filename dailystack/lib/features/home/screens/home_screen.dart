@@ -944,32 +944,11 @@ class _TodayLessonHero extends StatelessWidget {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            top: -54,
-            right: -44,
-            child: IgnorePointer(
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accentColor.withValues(alpha: 0.22),
-                      accentColor.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.all(
-              isCompact ? AppSpacing.md : AppSpacing.lg - 4,
-            ),
-            child: Column(
+      child: Padding(
+        padding: EdgeInsets.all(
+          isCompact ? AppSpacing.md : AppSpacing.lg - 4,
+        ),
+        child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1080,8 +1059,6 @@ class _TodayLessonHero extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
     );
   }
 }

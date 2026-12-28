@@ -65,56 +65,38 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final tokens = context.tokens;
     return Scaffold(
       backgroundColor: tokens.background,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.2),
-                  radius: 0.85,
-                  colors: [
-                    tokens.ambientGlow.withValues(alpha: 0.14),
-                    tokens.background,
-                  ],
-                ),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppLogo(size: 88),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'DailyStack',
+              style: context.text.headlineLarge?.copyWith(
+                color: tokens.textPrimary,
+                letterSpacing: -0.8,
               ),
             ),
-          ),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppLogo(size: 88),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'DailyStack',
-                  style: context.text.headlineLarge?.copyWith(
-                    color: tokens.textPrimary,
-                    letterSpacing: -0.8,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Java · Spring Boot · 5 min/jour',
-                  style: context.text.bodySmall?.copyWith(
-                    color: tokens.textMuted,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.6,
-                    strokeCap: StrokeCap.round,
-                    color: tokens.brandBright,
-                  ),
-                ),
-              ],
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Java · Spring Boot · 5 min/jour',
+              style: context.text.bodySmall?.copyWith(
+                color: tokens.textMuted,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.xl),
+            SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.6,
+                strokeCap: StrokeCap.round,
+                color: tokens.brandBright,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

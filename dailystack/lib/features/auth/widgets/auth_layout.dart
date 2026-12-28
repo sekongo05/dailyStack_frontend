@@ -30,89 +30,65 @@ class AuthLayout extends StatelessWidget {
               leading: leadingAction,
             )
           : null,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -120,
-            left: -80,
-            right: -80,
-            child: IgnorePointer(
-              child: Container(
-                height: 300,
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment.topCenter,
-                    radius: 0.9,
-                    colors: [
-                      context.tokens.ambientGlow.withValues(alpha: 0.14),
-                      context.tokens.background.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? AppSpacing.md : AppSpacing.lg,
+              vertical: isCompact ? AppSpacing.md : AppSpacing.xl,
             ),
-          ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.symmetric(
-                  horizontal: isCompact ? AppSpacing.md : AppSpacing.lg,
-                  vertical: isCompact ? AppSpacing.md : AppSpacing.xl,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          AppLogo(size: isCompact ? 46 : 52),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('DailyStack', style: context.text.titleLarge),
-                                const SizedBox(height: 2),
-                                TagPill(
-                                  label: badge,
-                                  color: AppColors.brand,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: isCompact ? AppSpacing.lg : AppSpacing.xl),
-                      Text(
-                        title,
-                        style: isCompact
-                            ? context.text.headlineMedium
-                            : context.text.headlineLarge,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        subtitle,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: context.palette.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      SurfaceCard(
-                        padding: EdgeInsets.all(isCompact ? AppSpacing.md + 4 : AppSpacing.lg),
+                      AppLogo(size: isCompact ? 46 : 52),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: children,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('DailyStack', style: context.text.titleLarge),
+                            const SizedBox(height: 2),
+                            TagPill(
+                              label: badge,
+                              color: AppColors.brand,
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
+                  SizedBox(height: isCompact ? AppSpacing.lg : AppSpacing.xl),
+                  Text(
+                    title,
+                    style: isCompact
+                        ? context.text.headlineMedium
+                        : context.text.headlineLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    subtitle,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: context.palette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SurfaceCard(
+                    padding: EdgeInsets.all(isCompact ? AppSpacing.md + 4 : AppSpacing.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
