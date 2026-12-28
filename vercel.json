@@ -3,6 +3,12 @@
   "framework": null,
   "buildCommand": "chmod +x scripts/render_build_web.sh && ./scripts/render_build_web.sh",
   "outputDirectory": "dailystack/build/web",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "develop": false
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
