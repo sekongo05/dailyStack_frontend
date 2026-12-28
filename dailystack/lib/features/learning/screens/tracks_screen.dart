@@ -228,7 +228,7 @@ class TracksScreen extends ConsumerWidget {
                                 AppSpacing.md,
                                 AppSpacing.sm,
                                 AppSpacing.md,
-                                AppSpacing.xl,
+                                108,
                               ),
                               itemCount: visibleTracks.length,
                               separatorBuilder: (_, _) =>
@@ -298,20 +298,36 @@ class TracksScreen extends ConsumerWidget {
   }
 }
 
-class _TrackCard extends StatelessWidget {
+class _TrackCard extends StatefulWidget {
   final Track track;
   final void Function(int lessonId) onLessonTap;
 
   const _TrackCard({required this.track, required this.onLessonTap});
 
   @override
+  State<_TrackCard> createState() => _TrackCardState();
+}
+
+class _TrackCardState extends State<_TrackCard> {
+  bool _expandedLocked = false;
+
+  @override
   Widget build(BuildContext context) {
+    final track = widget.track;
+    final tokens = context.tokens;
     final progress = track.totalLessons > 0
         ? track.completedLessons / track.totalLessons
         : 0.0;
+    final isTrackLocked = track.lessons.isNotEmpty &&
+        track.lessons.every((l) => l.status == LessonProgressStatus.LOCKED);
+
+    final visibleLessons = isTrackLocked && !_expandedLocked
+        ? track.lessons.take(3).toList()
+        : track.lessons;
 
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.md),
+      borderColor: isTrackLocked ? tokens.border : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -319,33 +335,71 @@ class _TrackCard extends StatelessWidget {
             children: [
               TagPill(
                 label: 'Niveau ${track.level}',
-                color: AppColors.brand,
-                icon: Icons.workspace_premium_rounded,
+                color: isTrackLocked ? tokens.textMuted : tokens.brandBright,
+                icon: isTrackLocked
+                    ? Icons.lock_rounded
+                    : Icons.workspace_premium_rounded,
               ),
+              if (isTrackLocked) ...[
+                const SizedBox(width: AppSpacing.xs + 2),
+                TagPill(
+                  label: 'Verrouillé',
+                  color: tokens.textMuted,
+                ),
+              ],
               const Spacer(),
               Text(
                 '${track.completedLessons}/${track.totalLessons} leçons',
                 style: AppTheme.monoStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brandBright,
+                  color: isTrackLocked ? tokens.textMuted : tokens.brandBright,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(track.title, style: context.text.titleLarge),
+          Text(
+            track.title,
+            style: context.text.titleLarge?.copyWith(
+              color: isTrackLocked ? tokens.textMuted : tokens.textPrimary,
+            ),
+          ),
           if (track.description != null && track.description!.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(track.description!, style: context.text.bodySmall),
           ],
           const SizedBox(height: AppSpacing.md),
-          ProgressBar(value: progress, color: AppColors.brand, height: 7),
-          if (track.lessons.isNotEmpty) ...[
+          ProgressBar(
+            value: progress,
+            color: isTrackLocked ? tokens.textMuted : tokens.brand,
+            height: 7,
+          ),
+          if (visibleLessons.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             _GameRopePath(
-              lessons: track.lessons,
-              onLessonTap: onLessonTap,
+              lessons: visibleLessons,
+              onLessonTap: widget.onLessonTap,
+            ),
+          ],
+          if (isTrackLocked && track.lessons.length > 3) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Center(
+              child: TextButton.icon(
+                onPressed: () =>
+                    setState(() => _expandedLocked = !_expandedLocked),
+                icon: Icon(
+                  _expandedLocked
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                ),
+                label: Text(
+                  _expandedLocked
+                      ? 'Réduire le niveau ${track.level}'
+                      : 'Voir les ${track.lessons.length} leçons verrouillées',
+                ),
+              ),
             ),
           ],
         ],
