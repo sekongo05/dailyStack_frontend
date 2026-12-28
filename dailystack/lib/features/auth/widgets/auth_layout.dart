@@ -32,6 +32,26 @@ class AuthLayout extends StatelessWidget {
           : null,
       body: Stack(
         children: [
+          Positioned(
+            top: -120,
+            left: -80,
+            right: -80,
+            child: IgnorePointer(
+              child: Container(
+                height: 300,
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.topCenter,
+                    radius: 0.9,
+                    colors: [
+                      AppColors.brand.withValues(alpha: 0.14),
+                      AppColors.darkBackground.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(

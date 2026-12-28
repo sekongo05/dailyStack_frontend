@@ -11,7 +11,6 @@ import '../../../core/widgets/ui.dart';
 import '../../home/screens/home_screen.dart';
 import '../../learning/screens/tracks_screen.dart';
 import '../models/practice_models.dart';
-import '../widgets/mastery_badge.dart';
 import 'progress_screen.dart';
 
 String sanitizeQuizMarkdown(String raw) {
@@ -409,9 +408,32 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       ),
       body: Column(
         children: [
-          ProgressBar(
-            value: (_currentIndex + 1) / _exercises.length,
-            height: 4,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < _exercises.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      height: 6,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        color: i <= _currentIndex
+                            ? AppColors.brand
+                            : context.palette.surfaceAlt,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -551,26 +573,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                               ),
                             ),
                           ],
-                          if (_result != null) ...[
-                            const SizedBox(height: AppSpacing.md),
-                            if (isOrdering &&
-                                !_result!.correct &&
-                                _result!.correctOrderedOptionIds != null &&
-                                _result!.correctOrderedOptionIds!.isNotEmpty) ...[
-                              _OrderedSolutionCard(
-                                correctOrderedIds:
-                                    _result!.correctOrderedOptionIds!,
-                                options: options,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                            ],
-                            _FeedbackCard(
-                              result: _result!,
-                              onRetry: !_result!.correct
-                                  ? _retryCurrentQuestion
-                                  : null,
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -579,37 +581,39 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               ),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: _result == null
-                      ? PrimaryButton(
-                          label: isOrdering
-                              ? 'Valider l\'ordre (${_selectedOrderIds.length}/${options.length})'
-                              : 'Valider ma réponse',
-                          isLoading: _isSubmitting,
-                          onPressed: canSubmit ? _submit : null,
-                        )
-                      : PrimaryButton(
-                          label: isLast ? 'Voir mon bilan' : 'Défi suivant',
-                          icon: isLast
-                              ? Icons.emoji_events_outlined
-                              : Icons.arrow_forward_rounded,
-                          onPressed: _nextExercise,
-                        ),
+          if (_result == null)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: PrimaryButton(
+                      label: isOrdering
+                          ? 'Valider l\'ordre (${_selectedOrderIds.length}/${options.length})'
+                          : 'Valider ma réponse',
+                      isLoading: _isSubmitting,
+                      onPressed: canSubmit ? _submit : null,
+                    ),
+                  ),
                 ),
               ),
+            )
+          else
+            _BottomCorrectionDrawer(
+              result: _result!,
+              isOrdering: isOrdering,
+              options: options,
+              isLast: isLast,
+              onContinue: _nextExercise,
+              onRetry: !_result!.correct ? _retryCurrentQuestion : null,
             ),
-          ),
         ],
       ),
         ),
@@ -1046,23 +1050,34 @@ class _OrderedSolutionCard extends StatelessWidget {
   }
 }
 
-class _FeedbackCard extends StatelessWidget {
+class _BottomCorrectionDrawer extends StatelessWidget {
   final EvaluationResult result;
+  final bool isOrdering;
+  final List<ExerciseOption> options;
+  final bool isLast;
+  final VoidCallback onContinue;
   final VoidCallback? onRetry;
 
-  const _FeedbackCard({required this.result, this.onRetry});
+  const _BottomCorrectionDrawer({
+    required this.result,
+    required this.isOrdering,
+    required this.options,
+    required this.isLast,
+    required this.onContinue,
+    this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
     final color = result.correct ? AppColors.success : AppColors.warning;
     final icon =
-        result.correct ? Icons.check_rounded : Icons.lightbulb_rounded;
+        result.correct ? Icons.check_circle_rounded : Icons.lightbulb_rounded;
     final title = result.correct
-        ? 'Bonne réponse ! (+${result.scoreEarned} pts)'
-        : 'À consolider — Regardez la solution en vert';
+        ? 'Bien joué ! (+${result.scoreEarned} pts)'
+        : 'À consolider';
 
     final mdStyle = MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-      p: context.text.bodyMedium?.copyWith(height: 1.5),
+      p: context.text.bodyMedium?.copyWith(height: 1.45),
       pPadding: EdgeInsets.zero,
       code: context.text.bodyMedium?.copyWith(
         fontFamily: 'monospace',
@@ -1071,94 +1086,131 @@ class _FeedbackCard extends StatelessWidget {
       ),
     );
 
-    return SurfaceCard(
-      color: color.withValues(alpha: 0.06),
-      borderColor: color.withValues(alpha: 0.35),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              IconTile(icon: icon, color: color, size: 38),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  title,
-                  style: context.text.titleMedium?.copyWith(color: color),
-                ),
+    return Container(
+      decoration: BoxDecoration(
+        color: Color.lerp(context.colors.surface, color, 0.10),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.lg),
+        ),
+        border: Border(
+          top: BorderSide(color: color.withValues(alpha: 0.65), width: 1.5),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
               ),
-            ],
-          ),
-          if (result.optionFeedback != null &&
-              result.optionFeedback!.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            MarkdownBody(
-              data: sanitizeQuizMarkdown(result.optionFeedback!),
-              styleSheet: mdStyle.copyWith(
-                p: context.text.titleSmall?.copyWith(height: 1.45),
-              ),
-            ),
-          ],
-          if (result.explanation.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm + 2),
-            MarkdownBody(
-              data: sanitizeQuizMarkdown(result.explanation),
-              styleSheet: mdStyle,
-            ),
-          ],
-          if (result.reviewIntervalDays != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.brand.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.event_repeat_rounded,
-                    size: 16,
-                    color: AppColors.brand,
+                  Row(
+                    children: [
+                      Icon(icon, color: color, size: 22),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: context.text.titleMedium?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (onRetry != null)
+                        TextButton.icon(
+                          onPressed: onRetry,
+                          icon: const Icon(Icons.replay_rounded, size: 16),
+                          label: const Text('Réessayer'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: color,
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Prochaine révision programmée dans ${result.reviewIntervalDays} jour(s)',
-                      style: context.text.labelMedium?.copyWith(
-                        color: AppColors.brand,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 200),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (isOrdering &&
+                              !result.correct &&
+                              result.correctOrderedOptionIds != null &&
+                              result.correctOrderedOptionIds!.isNotEmpty) ...[
+                            _OrderedSolutionCard(
+                              correctOrderedIds:
+                                  result.correctOrderedOptionIds!,
+                              options: options,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                          ],
+                          if (result.optionFeedback != null &&
+                              result.optionFeedback!.isNotEmpty) ...[
+                            MarkdownBody(
+                              data: sanitizeQuizMarkdown(result.optionFeedback!),
+                              styleSheet: mdStyle.copyWith(
+                                p: context.text.titleSmall
+                                    ?.copyWith(height: 1.4),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs + 2),
+                          ],
+                          if (result.explanation.isNotEmpty)
+                            MarkdownBody(
+                              data: sanitizeQuizMarkdown(result.explanation),
+                              styleSheet: mdStyle,
+                            ),
+                          if (result.reviewIntervalDays != null) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.event_repeat_rounded,
+                                  size: 15,
+                                  color: color,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Révision programmée dans ${result.reviewIntervalDays} jour(s)',
+                                    style: context.text.labelSmall?.copyWith(
+                                      color: color,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
                       ),
                     ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryButton(
+                    label: isLast ? 'Voir mon bilan' : 'Continuer',
+                    icon: isLast
+                        ? Icons.emoji_events_outlined
+                        : Icons.arrow_forward_rounded,
+                    color: color,
+                    onPressed: onContinue,
                   ),
                 ],
               ),
             ),
-          ],
-          if (onRetry != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.replay_rounded, size: 18),
-              label: const Text('Réessayer cette question'),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          const Divider(),
-          const SizedBox(height: AppSpacing.sm + 4),
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('Maîtrise de la notion', style: context.text.bodySmall),
-                MasteryBadge(level: result.conceptMasteryLevel),
-              ],
-            ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -1,47 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Couleurs de marque et sémantiques (Charte v2 : Cobalt Profond & Flamme Ambre).
+/// Couleurs de marque et sémantiques (Charte « Dev Studio » : Vert Spring & Ambre Java).
 class AppColors {
   AppColors._();
 
-  // Marque (Bleu Cobalt profond & lumineux)
-  static const Color brand = Color(0xFF1D4ED8);
-  static const Color brandBright = Color(0xFF3B82F6);
-  static const Color brandDark = Color(0xFF1E3A8A);
-  static const Color brandSoft = Color(0xFFEFF6FF);
+  // Marque (Vert Spring lumineux & profond)
+  static const Color brand = Color(0xFF10B981);
+  static const Color brandBright = Color(0xFF34D399);
+  static const Color brandDark = Color(0xFF047857);
+  static const Color brandSoft = Color(0xFF064E3B);
 
-  // Accent Flamme / Énergie quotidienne (Orange vif & Ambre or)
+  // Accent Flamme / Énergie quotidienne (Ambre chaud & Or)
   static const Color flameGold = Color(0xFFFBBF24);
-  static const Color emblemBgTop = Color(0xFF111C38);
-  static const Color emblemBgBottom = Color(0xFF090F20);
-  static const Color emblemBorder = Color(0xFF1E3A6E);
+  static const Color emblemBgTop = Color(0xFF11221C);
+  static const Color emblemBgBottom = Color(0xFF09120F);
+  static const Color emblemBorder = Color(0xFF1E3A30);
 
   // Domaines
-  static const Color backend = Color(0xFF059669);
-  static const Color devops = Color(0xFF0284C7);
+  static const Color backend = Color(0xFF10B981);
+  static const Color devops = Color(0xFF0EA5E9);
 
   // Sémantiques
-  static const Color success = Color(0xFF059669);
-  static const Color error = Color(0xFFDC2626);
-  static const Color warning = Color(0xFFD97706);
-  static const Color streak = Color(0xFFF97316);
+  static const Color success = Color(0xFF10B981);
+  static const Color error = Color(0xFFEF4444);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color streak = Color(0xFFF59E0B);
 
-  // Neutres clairs (Zinc neutre, net et contrasté)
-  static const Color lightBackground = Color(0xFFFAFAFA);
+  // Neutres clairs (conservés pour compatibilité)
+  static const Color lightBackground = Color(0xFFF6F9F7);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceAlt = Color(0xFFF4F4F5);
-  static const Color lightTextPrimary = Color(0xFF09090B);
-  static const Color lightTextSecondary = Color(0xFF71717A);
-  static const Color lightBorder = Color(0xFFE4E4E7);
+  static const Color lightSurfaceAlt = Color(0xFFEEF3F0);
+  static const Color lightTextPrimary = Color(0xFF0C1311);
+  static const Color lightTextSecondary = Color(0xFF5F706A);
+  static const Color lightBorder = Color(0xFFDDE6E2);
 
-  // Neutres sombres (Charbon pur, esprit Linear / Vercel)
-  static const Color darkBackground = Color(0xFF09090B);
-  static const Color darkSurface = Color(0xFF121215);
-  static const Color darkSurfaceAlt = Color(0xFF1C1C21);
-  static const Color darkTextPrimary = Color(0xFFFAFAFA);
-  static const Color darkTextSecondary = Color(0xFFA1A1AA);
-  static const Color darkBorder = Color(0xFF27272A);
+  // Neutres sombres ("Dev Studio" Ardoise Nuit)
+  static const Color darkBackground = Color(0xFF0C1311);
+  static const Color darkSurface = Color(0xFF131D1A);
+  static const Color darkSurfaceAlt = Color(0xFF192622);
+  static const Color darkTextPrimary = Color(0xFFF3F7F5);
+  static const Color darkTextSecondary = Color(0xFF94A8A0);
+  static const Color darkBorder = Color(0xFF23352F);
 }
 
 class AppSpacing {
@@ -58,9 +58,9 @@ class AppSpacing {
 class AppRadius {
   AppRadius._();
 
-  static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double lg = 16.0;
+  static const double sm = 10.0;
+  static const double md = 14.0;
+  static const double lg = 20.0;
   static const double pill = 999.0;
 }
 
@@ -276,15 +276,15 @@ class AppTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 64,
-        indicatorColor: isDark ? AppColors.brand.withValues(alpha: 0.25) : AppColors.brandSoft,
-        indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+        height: 68,
+        indicatorColor: AppColors.brand.withValues(alpha: 0.18),
+        indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? (isDark ? AppColors.brandBright : AppColors.brand) : palette.textMuted,
+            color: selected ? AppColors.brandBright : palette.textMuted,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -292,7 +292,7 @@ class AppTheme {
           return textTheme.labelSmall?.copyWith(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? textPrimary : palette.textMuted,
+            color: selected ? AppColors.brandBright : palette.textMuted,
           );
         }),
       ),

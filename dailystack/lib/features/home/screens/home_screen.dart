@@ -282,6 +282,8 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sm),
                   const PwaInstallBanner(),
                   const NotificationOptInCard(),
+                  _LevelMissionBanner(summary: bootstrap?.progressSummary),
+                  const SizedBox(height: AppSpacing.md),
                   if (tomorrowPreview != null &&
                       MediaQuery.sizeOf(context).width >= 840)
                     IntrinsicHeight(
@@ -345,9 +347,6 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                   ],
-                  const SizedBox(height: AppSpacing.lg),
-                  _StatsRow(summary: bootstrap?.progressSummary),
-                  _DomainProgressMiniCard(summary: bootstrap?.progressSummary),
                   _ReviewsCard(
                     reviews: bootstrap?.dueReviews ?? const [],
                     onTap: () async {
@@ -1041,17 +1040,10 @@ class _TodayLessonHero extends StatelessWidget {
                     ],
                   )
                 else
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accentColor,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: onOpen,
-                      icon: Icon(ctaIcon),
-                      label: Text(ctaLabel),
-                    ),
+                  PrimaryButton(
+                    label: ctaLabel,
+                    icon: ctaIcon,
+                    onPressed: onOpen,
                   ),
               ],
             ),
@@ -1171,110 +1163,65 @@ class _HeroPill extends StatelessWidget {
   }
 }
 
-class _StatsRow extends StatelessWidget {
+class _LevelMissionBanner extends StatelessWidget {
   final ProgressSummary? summary;
-  const _StatsRow({required this.summary});
+  const _LevelMissionBanner({required this.summary});
 
   @override
   Widget build(BuildContext context) {
     if (summary == null) return const SizedBox.shrink();
 
-    return Row(
-      children: [
-        Expanded(
-          child: StatTile(
-            icon: Icons.local_fire_department_rounded,
-            color: AppColors.streak,
-            value: '${summary!.streakDays}',
-            label: 'Jours de suite',
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: StatTile(
-            icon: Icons.menu_book_rounded,
-            color: AppColors.brand,
-            value: '${summary!.totalLessonsCompleted}',
-            label: 'Leçons',
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: StatTile(
-            icon: Icons.verified_rounded,
-            color: AppColors.success,
-            value: '${summary!.totalNotionsMastered}',
-            label: 'Maîtrisées',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DomainProgressMiniCard extends StatelessWidget {
-  final ProgressSummary? summary;
-  const _DomainProgressMiniCard({required this.summary});
-
-  @override
-  Widget build(BuildContext context) {
-    if (summary == null) return const SizedBox.shrink();
+    final percent = summary!.backendCompletionPercent.clamp(0.0, 100.0);
+    final completed = summary!.totalLessonsCompleted;
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm + 2),
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
       child: SurfaceCard(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm + 4,
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _MiniDomainBar(
-                label: 'Java & Spring Boot',
-                percent: summary!.backendCompletionPercent,
-                color: AppColors.backend,
-              ),
+            Row(
+              children: [
+                const Icon(
+                  LucideIcons.layers,
+                  size: 15,
+                  color: AppColors.brandBright,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Parcours Java & Spring Boot · $completed leçon${completed > 1 ? 's' : ''} terminée${completed > 1 ? 's' : ''}',
+                    style: context.text.labelSmall?.copyWith(
+                      color: context.colors.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  '${percent.round()}%',
+                  style: AppTheme.monoStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.brandBright,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ProgressBar(
+              value: percent / 100,
+              color: AppColors.brand,
+              height: 6,
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _MiniDomainBar extends StatelessWidget {
-  final String label;
-  final double percent;
-  final Color color;
-
-  const _MiniDomainBar({
-    required this.label,
-    required this.percent,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: context.text.labelSmall),
-            Text(
-              '${percent.round()}%',
-              style: context.text.labelSmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        ProgressBar(value: percent / 100, color: color, height: 6),
-      ],
     );
   }
 }

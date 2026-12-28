@@ -269,12 +269,13 @@ class ProgressBar extends StatelessWidget {
   }
 }
 
-/// Bouton principal pleine largeur avec état de chargement.
-class PrimaryButton extends StatelessWidget {
+/// Bouton principal pleine largeur tactile (relief inférieur type Mimo / Duolingo).
+class PrimaryButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool isLoading;
+  final Color? color;
 
   const PrimaryButton({
     super.key,
@@ -282,27 +283,84 @@ class PrimaryButton extends StatelessWidget {
     this.onPressed,
     this.icon,
     this.isLoading = false,
+    this.color,
   });
 
   @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        child: isLoading
-            ? const SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: AppSpacing.sm)],
-                  Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-                ],
-              ),
+    final enabled = !widget.isLoading && widget.onPressed != null;
+    final bgColor = enabled
+        ? (widget.color ?? AppColors.brand)
+        : context.palette.surfaceAlt;
+    final lipColor = enabled
+        ? (Color.lerp(bgColor, Colors.black, 0.34) ?? AppColors.brandDark)
+        : context.palette.border;
+    final fgColor = enabled ? const Color(0xFF04140E) : context.palette.textMuted;
+    final lipHeight = (enabled && !_pressed) ? 4.0 : 1.0;
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      child: GestureDetector(
+        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+        onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+        onTap: enabled ? widget.onPressed : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: double.infinity,
+          margin: EdgeInsets.only(top: enabled && _pressed ? 3.0 : 0.0),
+          padding: EdgeInsets.only(bottom: lipHeight),
+          decoration: BoxDecoration(
+            color: lipColor,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            alignment: Alignment.center,
+            child: widget.isLoading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: fgColor,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, size: 20, color: fgColor),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelLarge?.copyWith(
+                            color: fgColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
@@ -431,22 +489,22 @@ class _StackLogoPainter extends CustomPainter {
       canvas.drawPath(path, fillPaint);
     }
 
-    // 1. Strate inférieure : Fondations Cobalt Abysse -> Cobalt Royal
+    // 1. Strate inférieure : Fondations Vert Spring profond
     drawChevronLayer(
       topY: h * 0.57,
       halfW: w * 0.31,
       wingDrop: h * 0.125,
       thickness: h * 0.04,
-      colors: const [Color(0xFF2563EB), AppColors.brandDark],
+      colors: const [AppColors.brand, AppColors.brandDark],
     );
 
-    // 2. Strate intermédiaire : Progression Cobalt Lumineux -> Cobalt Royal
+    // 2. Strate intermédiaire : Progression Vert Spring lumineux
     drawChevronLayer(
       topY: h * 0.43,
       halfW: w * 0.27,
       wingDrop: h * 0.11,
       thickness: h * 0.04,
-      colors: const [Color(0xFF60A5FA), AppColors.brand],
+      colors: const [AppColors.brandBright, AppColors.brand],
     );
 
     // 3. Sommet : Flamme / Étincelle quotidienne (Orange Vif -> Ambre Or)

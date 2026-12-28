@@ -57,37 +57,6 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     super.dispose();
   }
 
-  bool _isCardsMode(BuildContext context) {
-    if (_readingModePreference == 'cards') return true;
-    if (_readingModePreference == 'scroll') return false;
-    return true;
-  }
-
-  Future<void> _setReadingMode(String mode) async {
-    if (_readingModePreference == mode) return;
-    HapticFeedback.selectionClick();
-    setState(() => _readingModePreference = mode);
-    await ref.read(localDatabaseProvider).setMetadata(_readingModeKey, mode);
-
-    if (mode == 'cards') {
-      final targetIndex = _estimatedSectionIndex();
-      _currentCardIndex = targetIndex;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_pageController.hasClients) {
-          _pageController.jumpToPage(targetIndex);
-        }
-      });
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_scrollController.hasClients) return;
-        final maxExtent = _scrollController.position.maxScrollExtent;
-        if (maxExtent > 0) {
-          _scrollController.jumpTo(maxExtent * _scrollRatio);
-        }
-      });
-    }
-  }
-
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final maxExtent = _scrollController.position.maxScrollExtent;
@@ -924,58 +893,6 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     );
   }
 
-  Widget _buildReadingModeSwitch(bool cardsMode) {
-    final isCompact = MediaQuery.sizeOf(context).width < 440;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.xs,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 740),
-          child: Row(
-            children: [
-              Expanded(
-                child: SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment<String>(
-                      value: 'cards',
-                      icon: const Icon(Icons.view_carousel_outlined, size: 17),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          isCompact ? 'Cartes' : 'Mode Cartes (Étapes)',
-                          maxLines: 1,
-                        ),
-                      ),
-                    ),
-                    ButtonSegment<String>(
-                      value: 'scroll',
-                      icon: const Icon(Icons.article_outlined, size: 17),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          isCompact ? 'Article' : 'Mode Article',
-                          maxLines: 1,
-                        ),
-                      ),
-                    ),
-                  ],
-                  selected: {cardsMode ? 'cards' : 'scroll'},
-                  onSelectionChanged: (s) => _setReadingMode(s.first),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildCardsModeBody(
     BuildContext context,
     LessonDetail lesson,
@@ -1221,7 +1138,6 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
 
     final domainAccent = DomainBadge.colorFor(lesson.domainCode);
     final mdStyle = _markdownStyle(context, domainAccent);
-    final cardsMode = _isCardsMode(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -1237,61 +1153,15 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           IconButton(
             tooltip: 'Sommaire de la leçon',
             icon: const Icon(Icons.toc_rounded),
-            onPressed: () => _showTableOfContents(context, cardsMode),
+            onPressed: () => _showTableOfContents(context, true),
           ),
         ],
       ),
       body: Column(
         children: [
           ProgressBar(value: _scrollRatio, height: 4, color: domainAccent),
-          _buildReadingModeSwitch(cardsMode),
           Expanded(
-            child: cardsMode
-                ? _buildCardsModeBody(context, lesson, mdStyle, domainAccent)
-                : SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg - 4,
-                      vertical: AppSpacing.md,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 740),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildLessonHeaderMeta(lesson, domainAccent),
-                            const SizedBox(height: AppSpacing.lg),
-                            for (var i = 0; i < _sections.length; i++) ...[
-                              Container(
-                                key: i < _sectionKeys.length
-                                    ? _sectionKeys[i]
-                                    : null,
-                                child: _buildSectionBlock(
-                                  context,
-                                  _sections[i],
-                                  mdStyle,
-                                  domainAccent,
-                                ),
-                              ),
-                              if (i < _sections.length - 1) ...[
-                                const SizedBox(height: AppSpacing.lg),
-                                if (_sections[i].sectionType !=
-                                    SectionType.TITLE)
-                                  const Divider(),
-                                if (_sections[i].sectionType !=
-                                    SectionType.TITLE)
-                                  const SizedBox(height: AppSpacing.lg),
-                              ],
-                            ],
-                            const SizedBox(height: AppSpacing.xl),
-                            _buildCompletionCard(context),
-                            const SizedBox(height: AppSpacing.lg),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+            child: _buildCardsModeBody(context, lesson, mdStyle, domainAccent),
           ),
         ],
       ),

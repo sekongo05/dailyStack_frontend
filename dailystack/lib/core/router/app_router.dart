@@ -192,9 +192,7 @@ class _MainShell extends ConsumerWidget {
               onDestinationSelected: _onSelect,
               labelType: NavigationRailLabelType.all,
               backgroundColor: context.colors.surface,
-              indicatorColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.brand.withValues(alpha: 0.25)
-                  : AppColors.brandSoft,
+              indicatorColor: AppColors.brand.withValues(alpha: 0.18),
               leading: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Column(
@@ -209,7 +207,7 @@ class _MainShell extends ConsumerWidget {
                 for (final d in _destinations)
                   NavigationRailDestination(
                     icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selectedIcon, color: AppColors.brand),
+                    selectedIcon: Icon(d.selectedIcon, color: AppColors.brandBright),
                     label: Text(d.label),
                   ),
               ],

@@ -48,15 +48,14 @@ class _DailyStackAppState extends ConsumerState<DailyStackApp> {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = ref.watch(themeModeProvider);
     final textScale = ref.watch(textScaleFactorProvider);
 
     return MaterialApp.router(
       title: 'DailyStack',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
+      theme: AppTheme.dark(),
       darkTheme: AppTheme.dark(),
-      themeMode: themeMode,
+      themeMode: ThemeMode.dark,
       routerConfig: AppRouter.router,
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);

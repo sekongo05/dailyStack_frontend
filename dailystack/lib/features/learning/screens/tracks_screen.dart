@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/storage/local_database.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/domain_badge.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
 import '../models/lesson_models.dart';
@@ -248,6 +247,13 @@ class TracksScreen extends ConsumerWidget {
   }
 
   Widget _buildFilters(TracksState state, TracksNotifier notifier) {
+    const levelNames = {
+      1: 'Amateur',
+      2: 'Débutant',
+      3: 'Junior',
+      4: 'Senior',
+      5: 'Expert',
+    };
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(
@@ -263,38 +269,26 @@ class TracksScreen extends ConsumerWidget {
             selected: state.onlyTodo,
             onSelected: notifier.setOnlyTodo,
           ),
-          const SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: AppSpacing.xs + 2),
           FilterChip(
             label: const Text('Tous'),
-            selected: state.selectedDomain == null && !state.onlyTodo,
+            selected: state.selectedLevel == null && !state.onlyTodo,
             onSelected: (_) {
               notifier.setOnlyTodo(false);
-              notifier.setFilters(
-                domain: null,
-                updateDomain: true,
-              );
+              notifier.setFilters(level: null, updateLevel: true);
             },
           ),
           const SizedBox(width: AppSpacing.sm),
-          FilterChip(
-            label: const Text('Java & Spring Boot'),
-            selected: state.selectedDomain == 'BACKEND',
-            onSelected: (_) => notifier.setFilters(
-              domain: state.selectedDomain == 'BACKEND' ? null : 'BACKEND',
-              updateDomain: true,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
           for (var lvl = 1; lvl <= 5; lvl++) ...[
             ChoiceChip(
-              label: Text('Niv. $lvl'),
+              label: Text('Niv. $lvl · ${levelNames[lvl]}'),
               selected: state.selectedLevel == lvl,
               onSelected: (selected) => notifier.setFilters(
                 level: selected ? lvl : null,
                 updateLevel: true,
               ),
             ),
-            const SizedBox(width: AppSpacing.xs),
+            const SizedBox(width: AppSpacing.xs + 2),
           ],
         ],
       ),
@@ -313,59 +307,47 @@ class _TrackCard extends StatelessWidget {
     final progress = track.totalLessons > 0
         ? track.completedLessons / track.totalLessons
         : 0.0;
-    final domainColor = DomainBadge.colorFor(track.domainCode);
 
     return SurfaceCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    DomainBadge(domainCode: track.domainCode),
-                    const SizedBox(width: AppSpacing.sm),
-                    TagPill(
-                      label: 'Niveau ${track.level}',
-                      color: AppColors.brand,
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${track.completedLessons}/${track.totalLessons}',
-                      style: context.text.labelLarge
-                          ?.copyWith(color: domainColor),
-                    ),
-                  ],
+          Row(
+            children: [
+              TagPill(
+                label: 'Niveau ${track.level}',
+                color: AppColors.brand,
+                icon: Icons.workspace_premium_rounded,
+              ),
+              const Spacer(),
+              Text(
+                '${track.completedLessons}/${track.totalLessons} leçons',
+                style: AppTheme.monoStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandBright,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Text(track.title, style: context.text.titleLarge),
-                if (track.description != null &&
-                    track.description!.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(track.description!, style: context.text.bodySmall),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                ProgressBar(value: progress, color: domainColor),
-              ],
-            ),
-          ),
-          if (track.lessons.isNotEmpty) ...[
-            const Divider(),
-            for (var i = 0; i < track.lessons.length; i++) ...[
-              if (i > 0)
-                const Divider(
-                  indent: AppSpacing.md,
-                  endIndent: AppSpacing.md,
-                ),
-              _LessonRow(
-                lesson: track.lessons[i],
-                onTap: () => onLessonTap(track.lessons[i].id),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(track.title, style: context.text.titleLarge),
+          if (track.description != null && track.description!.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(track.description!, style: context.text.bodySmall),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          ProgressBar(value: progress, color: AppColors.brand, height: 7),
+          if (track.lessons.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            for (var i = 0; i < track.lessons.length; i++)
+              _RoadmapLessonNode(
+                lesson: track.lessons[i],
+                isFirst: i == 0,
+                isLast: i == track.lessons.length - 1,
+                onTap: () => onLessonTap(track.lessons[i].id),
+              ),
           ],
         ],
       ),
@@ -373,30 +355,41 @@ class _TrackCard extends StatelessWidget {
   }
 }
 
-class _LessonRow extends StatelessWidget {
+class _RoadmapLessonNode extends StatelessWidget {
   final DailyLessonSummary lesson;
+  final bool isFirst;
+  final bool isLast;
   final VoidCallback onTap;
 
-  const _LessonRow({required this.lesson, required this.onTap});
+  const _RoadmapLessonNode({
+    required this.lesson,
+    required this.isFirst,
+    required this.isLast,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final isLocked = lesson.status == LessonProgressStatus.LOCKED;
-    final (icon, color, statusLabel) = switch (lesson.status) {
+    final isDone = lesson.status == LessonProgressStatus.COMPLETED;
+    final isActive = lesson.status == LessonProgressStatus.IN_PROGRESS ||
+        lesson.status == LessonProgressStatus.AVAILABLE;
+
+    final (icon, nodeColor, statusLabel) = switch (lesson.status) {
       LessonProgressStatus.COMPLETED => (
           Icons.check_rounded,
           AppColors.success,
-          'Terminée',
+          'Validée',
         ),
       LessonProgressStatus.IN_PROGRESS => (
           Icons.play_arrow_rounded,
-          AppColors.brand,
+          AppColors.brandBright,
           'En cours',
         ),
       LessonProgressStatus.AVAILABLE => (
-          Icons.menu_book_rounded,
-          AppColors.backend,
-          'Disponible',
+          Icons.bolt_rounded,
+          AppColors.brandBright,
+          'À suivre',
         ),
       LessonProgressStatus.LOCKED => (
           Icons.lock_outline_rounded,
@@ -405,45 +398,115 @@ class _LessonRow extends StatelessWidget {
         ),
     };
 
-    return InkWell(
-      onTap: isLocked ? null : onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm + 4,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 34,
+            child: Column(
+              children: [
+                Container(
+                  width: 2,
+                  height: 14,
+                  color: isFirst
+                      ? Colors.transparent
+                      : (isDone ? AppColors.success : context.palette.border),
+                ),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isActive
+                        ? AppColors.brand.withValues(alpha: 0.22)
+                        : isDone
+                            ? AppColors.success.withValues(alpha: 0.16)
+                            : context.palette.surfaceAlt,
+                    border: Border.all(
+                      color: isLocked ? context.palette.border : nodeColor,
+                      width: isActive ? 2.0 : 1.4,
+                    ),
+                  ),
+                  child: Icon(icon, size: 16, color: nodeColor),
+                ),
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: isLast
+                        ? Colors.transparent
+                        : (isDone ? AppColors.success : context.palette.border),
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              IconTile(icon: icon, color: color, size: 38),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      lesson.title,
-                      style: context.text.titleSmall?.copyWith(
-                        color: isLocked ? context.palette.textMuted : null,
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.sm + 2),
+              child: Material(
+                color: isActive
+                    ? AppColors.brand.withValues(alpha: 0.08)
+                    : context.palette.surfaceAlt.withValues(
+                        alpha: isLocked ? 0.45 : 0.75,
                       ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  side: BorderSide(
+                    color: isActive
+                        ? AppColors.brand.withValues(alpha: 0.55)
+                        : context.palette.border,
+                    width: isActive ? 1.4 : 1.0,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: isLocked ? null : onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm + 4,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$statusLabel · ${lesson.estimatedMinutes} min',
-                      style: context.text.bodySmall,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                lesson.title,
+                                style: context.text.titleSmall?.copyWith(
+                                  color: isLocked
+                                      ? context.palette.textMuted
+                                      : null,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '$statusLabel · ${lesson.estimatedMinutes} min',
+                                style: context.text.bodySmall?.copyWith(
+                                  color: isActive ? AppColors.brandBright : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!isLocked)
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: isActive
+                                ? AppColors.brandBright
+                                : context.palette.textMuted,
+                          ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-              if (!isLocked)
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: context.palette.textMuted,
-                ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
