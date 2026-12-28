@@ -224,56 +224,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Text('Thème', style: context.text.titleSmall),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  SegmentedButton<ThemePreference>(
-                                    showSelectedIcon: false,
-                                    segments: const [
-                                      ButtonSegment(
-                                        value: ThemePreference.LIGHT,
-                                        label: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text('Clair', maxLines: 1),
-                                        ),
-                                        icon: Icon(Icons.light_mode_outlined),
-                                      ),
-                                      ButtonSegment(
-                                        value: ThemePreference.DARK,
-                                        label: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text('Sombre', maxLines: 1),
-                                        ),
-                                        icon: Icon(Icons.dark_mode_outlined),
-                                      ),
-                                      ButtonSegment(
-                                        value: ThemePreference.SYSTEM,
-                                        label: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text('Système', maxLines: 1),
-                                        ),
-                                        icon: Icon(
-                                          Icons.settings_suggest_outlined,
-                                        ),
-                                      ),
-                                    ],
-                                    selected: {_theme},
-                                    onSelectionChanged: (s) {
-                                      final nextTheme = s.first;
-                                      ref
-                                          .read(themeModeProvider.notifier)
-                                          .state = switch (nextTheme) {
-                                        ThemePreference.LIGHT => ThemeMode.light,
-                                        ThemePreference.DARK => ThemeMode.dark,
-                                        ThemePreference.SYSTEM =>
-                                          ThemeMode.system,
-                                      };
-                                      setState(() {
-                                        _theme = nextTheme;
-                                        _hasUnsavedChanges = true;
-                                      });
-                                    },
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
                                   Text(
                                     'Taille du texte',
                                     style: context.text.titleSmall,
@@ -386,7 +336,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           style: context.text.titleSmall,
                                         ),
                                         Text(
-                                          'Leçons, quiz, flamme, boucliers et classement expliqués.',
+                                          'Leçons, quiz, flamme et boucliers expliqués.',
                                           style: context.text.bodySmall,
                                         ),
                                       ],
@@ -452,21 +402,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     value: _notifyReviews,
                                     onChanged: (v) => setState(() {
                                       _notifyReviews = v;
-                                      _hasUnsavedChanges = true;
-                                    }),
-                                  ),
-                                  const Divider(
-                                    indent: AppSpacing.md,
-                                    endIndent: AppSpacing.md,
-                                  ),
-                                  SwitchListTile(
-                                    title: const Text('Veille tech importante'),
-                                    subtitle: const Text(
-                                      'Alertes critiques uniquement',
-                                    ),
-                                    value: _notifyImportantNews,
-                                    onChanged: (v) => setState(() {
-                                      _notifyImportantNews = v;
                                       _hasUnsavedChanges = true;
                                     }),
                                   ),

@@ -9,15 +9,14 @@ class DomainBadge extends StatelessWidget {
 
   static bool isBackend(String code) => code.toUpperCase() == 'BACKEND';
 
-  static Color colorFor(String code) => isBackend(code) ? AppColors.backend : AppColors.devops;
+  static Color colorFor(String code) => AppColors.backend;
 
-  static IconData iconFor(String code) =>
-      isBackend(code) ? Icons.dns_rounded : Icons.cloud_sync_rounded;
+  static IconData iconFor(String code) => Icons.dns_rounded;
 
   @override
   Widget build(BuildContext context) {
     return TagPill(
-      label: isBackend(domainCode) ? 'Backend' : 'DevOps',
+      label: 'Java & Spring Boot',
       color: colorFor(domainCode),
       icon: iconFor(domainCode),
     );

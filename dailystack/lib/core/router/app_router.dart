@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -192,9 +194,7 @@ class _MainShell extends ConsumerWidget {
               onDestinationSelected: _onSelect,
               labelType: NavigationRailLabelType.all,
               backgroundColor: context.colors.surface,
-              indicatorColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.brand.withValues(alpha: 0.25)
-                  : AppColors.brandSoft,
+              indicatorColor: AppColors.brand.withValues(alpha: 0.18),
               leading: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Column(
@@ -209,7 +209,7 @@ class _MainShell extends ConsumerWidget {
                 for (final d in _destinations)
                   NavigationRailDestination(
                     icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selectedIcon, color: AppColors.brand),
+                    selectedIcon: Icon(d.selectedIcon, color: AppColors.brandBright),
                     label: Text(d.label),
                   ),
               ],
@@ -222,21 +222,107 @@ class _MainShell extends ConsumerWidget {
     }
 
     return Scaffold(
+      extendBody: true,
       body: content,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: context.palette.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: _onSelect,
-          destinations: [
-            for (final d in _destinations)
-              NavigationDestination(
-                icon: Icon(d.icon),
-                selectedIcon: Icon(d.selectedIcon),
-                label: d.label,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                height: 66,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF14141A).withValues(alpha: 0.90),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.09),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    for (int i = 0; i < _destinations.length; i++)
+                      Expanded(
+                        child: _ObsidianDockItem(
+                          icon: _destinations[i].icon,
+                          label: _destinations[i].label,
+                          selected: navigationShell.currentIndex == i,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            _onSelect(i);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ObsidianDockItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ObsidianDockItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.brand.withValues(alpha: 0.16)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 21,
+              color: selected ? AppColors.brandBright : context.palette.textMuted,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelSmall?.copyWith(
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? AppColors.brandBright : context.palette.textMuted,
+              ),
+            ),
           ],
         ),
       ),

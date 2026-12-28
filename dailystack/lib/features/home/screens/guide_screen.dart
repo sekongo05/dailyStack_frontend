@@ -31,7 +31,7 @@ class GuideScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'DailyStack est conçu pour vous faire progresser chaque jour en Backend Java/Spring et DevOps, sans surcharge.',
+                    'DailyStack est conçu pour vous faire progresser chaque jour en Java et Spring Boot, sans surcharge.',
                     style: context.text.bodyMedium?.copyWith(
                       color: context.palette.textMuted,
                     ),
@@ -43,43 +43,34 @@ class GuideScreen extends StatelessWidget {
                     color: AppColors.brand,
                     title: 'Une leçon ciblée chaque jour',
                     body:
-                        'Chaque journée alterne automatiquement entre un concept Backend et un concept DevOps. Les leçons sont découpées en cartes courtes avec analogie simple, exemples de code et cas réel en production.',
+                        'Votre parcours suit le domaine choisi (Java, Spring Boot ou les deux). Les leçons sont découpées en cartes courtes avec analogie simple, comparateur de code et question d’entretien.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const _GuideStepCard(
                     step: '02',
                     icon: LucideIcons.graduationCap,
                     color: AppColors.backend,
-                    title: 'Validez les quiz pour monter de niveau',
+                    title: 'Validez les défis pour monter de niveau',
                     body:
-                        'Tout le monde démarre au Niveau 1 (Amateur). Pour valider une leçon, réussissez au moins 60 % de sa série de QCM. En validant les 60 leçons de votre palier, vous passez automatiquement au niveau supérieur.',
+                        'Tout le monde démarre au Niveau 1 (Amateur). Réussissez au moins 60 % des défis tactiles (avec rattrapage automatique en fin de séance) pour valider la leçon et débloquer le niveau suivant.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const _GuideStepCard(
                     step: '03',
                     icon: LucideIcons.brain,
-                    color: AppColors.devops,
+                    color: AppColors.backend,
                     title: 'Révisions au bon moment',
                     body:
-                        'Les notions vues reviennent automatiquement dans votre file de révision (1, 3, 6 jours…) juste avant que vous ne les oubliiez, selon vos réponses et votre niveau de confiance.',
+                        'Les notions vues reviennent automatiquement dans votre file de révision (1, 3, 6 jours…) juste avant que vous ne les oubliiez, selon vos réponses.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const _GuideStepCard(
                     step: '04',
                     icon: LucideIcons.flame,
                     color: AppColors.streak,
-                    title: 'Flamme, boucliers et classement',
+                    title: 'Flamme et boucliers de série',
                     body:
-                        'Valider votre séance maintient votre flamme. Toutes les 7 leçons terminées, vous gagnez un bouclier (jusqu’à 3) qui protège votre série en cas d’imprévu. Cumulez des XP pour grimper dans le classement hebdomadaire et global.',
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  const _GuideStepCard(
-                    step: '05',
-                    icon: LucideIcons.zap,
-                    color: AppColors.warning,
-                    title: 'Veille technologique filtrée',
-                    body:
-                        'Retrouvez des résumés courts de sources officielles (Spring, Docker, Kubernetes, PostgreSQL). Utilisez le filtre « Importantes » pour repérer les versions majeures et failles critiques, ou sauvegardez vos articles en favoris.',
+                        'Valider votre séance maintient votre flamme. Toutes les 7 leçons terminées, vous gagnez un bouclier (jusqu’à 3) qui protège votre série en cas d’imprévu.',
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(

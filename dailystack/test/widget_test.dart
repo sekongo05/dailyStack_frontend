@@ -20,24 +20,21 @@ void main() {
     expect(find.text('DailyStack'), findsOneWidget);
   });
 
-  testWidgets('DomainBadge renders icon and text for Backend and DevOps', (WidgetTester tester) async {
+  testWidgets('DomainBadge renders icon and V1 Java & Spring Boot label', (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           body: Column(
             children: [
               DomainBadge(domainCode: 'BACKEND'),
-              DomainBadge(domainCode: 'DEVOPS'),
             ],
           ),
         ),
       ),
     );
 
-    expect(find.text('Backend'), findsOneWidget);
-    expect(find.text('DevOps'), findsOneWidget);
+    expect(find.text('Java & Spring Boot'), findsOneWidget);
     expect(find.byIcon(Icons.dns_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.cloud_sync_rounded), findsOneWidget);
   });
 
   testWidgets('MasteryBadge uses encouraging vocabulary', (WidgetTester tester) async {
@@ -220,7 +217,7 @@ public void processOrder(Long id) {
                   children: [
                     ScreenHeader(
                       title: 'Tableau de bord',
-                      subtitle: 'Progression quotidienne Backend & DevOps',
+                      subtitle: 'Progression quotidienne Java & Spring Boot',
                     ),
                     Row(
                       children: [

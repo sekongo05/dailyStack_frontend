@@ -282,6 +282,8 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sm),
                   const PwaInstallBanner(),
                   const NotificationOptInCard(),
+                  _LevelMissionBanner(summary: bootstrap?.progressSummary),
+                  const SizedBox(height: AppSpacing.md),
                   if (tomorrowPreview != null &&
                       MediaQuery.sizeOf(context).width >= 840)
                     IntrinsicHeight(
@@ -345,9 +347,6 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                   ],
-                  const SizedBox(height: AppSpacing.lg),
-                  _StatsRow(summary: bootstrap?.progressSummary),
-                  _DomainProgressMiniCard(summary: bootstrap?.progressSummary),
                   _ReviewsCard(
                     reviews: bootstrap?.dueReviews ?? const [],
                     onTap: () async {
@@ -359,6 +358,7 @@ class HomeScreen extends ConsumerWidget {
                   // V2 : Veille technologique masquée en V1 Java & Spring Boot
                   if (const bool.fromEnvironment('ENABLE_TECH_WATCH', defaultValue: false))
                     _NewsPreview(news: bootstrap?.recentNews ?? const []),
+                  const SizedBox(height: 92),
                 ],
               ),
             ),
@@ -680,22 +680,14 @@ class _Greeting extends ConsumerWidget {
                     ),
                     if (levelBadge != null) ...[
                       const SizedBox(height: 3),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            levelBadge,
-                            style: context.text.labelSmall?.copyWith(
-                              color: AppColors.brand,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const _LeaderboardRankPill(),
-                        ],
+                      Text(
+                        levelBadge,
+                        style: context.text.labelSmall?.copyWith(
+                          color: AppColors.brand,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],
@@ -738,73 +730,6 @@ class _Greeting extends ConsumerWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _LeaderboardRankPill extends ConsumerStatefulWidget {
-  const _LeaderboardRankPill();
-
-  @override
-  ConsumerState<_LeaderboardRankPill> createState() =>
-      _LeaderboardRankPillState();
-}
-
-class _LeaderboardRankPillState extends ConsumerState<_LeaderboardRankPill> {
-  LeaderboardEntry? _entry;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadRank();
-  }
-
-  Future<void> _loadRank() async {
-    try {
-      final data = await ref
-          .read(practiceServiceProvider)
-          .getLeaderboard(period: 'WEEKLY', limit: 1);
-      if (!mounted || data.currentUserEntry == null) return;
-      setState(() => _entry = data.currentUserEntry);
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final entry = _entry;
-    if (entry == null) {
-      return const SizedBox.shrink();
-    }
-    return InkWell(
-      onTap: () => context.push('/leaderboard'),
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: context.palette.surfaceAlt,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(color: context.palette.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              LucideIcons.trophy,
-              size: 12,
-              color: AppColors.brandBright,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              '#${entry.rank} · ${entry.xpPoints} XP',
-              style: AppTheme.monoStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: context.colors.onSurface,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -975,8 +900,7 @@ class _TodayLessonHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final isInProgress = lesson.status == LessonProgressStatus.IN_PROGRESS;
     final isCompleted = lesson.status == LessonProgressStatus.COMPLETED;
-    final isBackend = DomainBadge.isBackend(lesson.domainCode);
-    final accentColor = isBackend ? AppColors.backend : AppColors.devops;
+    final accentColor = AppColors.backend;
     final progressPercent =
         (lesson.scrollOffsetRatio.clamp(0.0, 1.0) * 100).round();
 
@@ -995,7 +919,7 @@ class _TodayLessonHero extends StatelessWidget {
             ? '${lesson.curriculumCode} · '
             : '';
     final subtitleMeta =
-        '$codePrefix${DailyLessonSummary.levelLabel(lesson.level)} · ${isBackend ? 'Backend' : 'DevOps'}';
+        '$codePrefix${DailyLessonSummary.levelLabel(lesson.level)} · Java & Spring Boot';
     final isCompact = MediaQuery.sizeOf(context).width < 400;
 
     return Container(
@@ -1003,13 +927,44 @@ class _TodayLessonHero extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         color: AppColors.darkSurface,
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.45),
-          width: 1.2,
+          color: accentColor.withValues(alpha: 0.35),
+          width: 1.1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withValues(alpha: 0.08),
+            blurRadius: 28,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
+          Positioned(
+            top: -54,
+            right: -44,
+            child: IgnorePointer(
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accentColor.withValues(alpha: 0.22),
+                      accentColor.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Padding(
             padding: EdgeInsets.all(
               isCompact ? AppSpacing.md : AppSpacing.lg - 4,
@@ -1117,17 +1072,10 @@ class _TodayLessonHero extends StatelessWidget {
                     ],
                   )
                 else
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accentColor,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: onOpen,
-                      icon: Icon(ctaIcon),
-                      label: Text(ctaLabel),
-                    ),
+                  PrimaryButton(
+                    label: ctaLabel,
+                    icon: ctaIcon,
+                    onPressed: onOpen,
                   ),
               ],
             ),
@@ -1247,118 +1195,65 @@ class _HeroPill extends StatelessWidget {
   }
 }
 
-class _StatsRow extends StatelessWidget {
+class _LevelMissionBanner extends StatelessWidget {
   final ProgressSummary? summary;
-  const _StatsRow({required this.summary});
+  const _LevelMissionBanner({required this.summary});
 
   @override
   Widget build(BuildContext context) {
     if (summary == null) return const SizedBox.shrink();
 
-    return Row(
-      children: [
-        Expanded(
-          child: StatTile(
-            icon: Icons.local_fire_department_rounded,
-            color: AppColors.streak,
-            value: '${summary!.streakDays}',
-            label: 'Jours de suite',
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: StatTile(
-            icon: Icons.menu_book_rounded,
-            color: AppColors.brand,
-            value: '${summary!.totalLessonsCompleted}',
-            label: 'Leçons',
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: StatTile(
-            icon: Icons.verified_rounded,
-            color: AppColors.success,
-            value: '${summary!.totalNotionsMastered}',
-            label: 'Maîtrisées',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DomainProgressMiniCard extends StatelessWidget {
-  final ProgressSummary? summary;
-  const _DomainProgressMiniCard({required this.summary});
-
-  @override
-  Widget build(BuildContext context) {
-    if (summary == null) return const SizedBox.shrink();
+    final percent = summary!.backendCompletionPercent.clamp(0.0, 100.0);
+    final completed = summary!.totalLessonsCompleted;
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm + 2),
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
       child: SurfaceCard(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm + 4,
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _MiniDomainBar(
-                label: 'Backend',
-                percent: summary!.backendCompletionPercent,
-                color: AppColors.backend,
-              ),
+            Row(
+              children: [
+                const Icon(
+                  LucideIcons.layers,
+                  size: 15,
+                  color: AppColors.brandBright,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Parcours Java & Spring Boot · $completed leçon${completed > 1 ? 's' : ''} terminée${completed > 1 ? 's' : ''}',
+                    style: context.text.labelSmall?.copyWith(
+                      color: context.colors.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  '${percent.round()}%',
+                  style: AppTheme.monoStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.brandBright,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: _MiniDomainBar(
-                label: 'DevOps',
-                percent: summary!.devopsCompletionPercent,
-                color: AppColors.devops,
-              ),
+            const SizedBox(height: 8),
+            ProgressBar(
+              value: percent / 100,
+              color: AppColors.brand,
+              height: 6,
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _MiniDomainBar extends StatelessWidget {
-  final String label;
-  final double percent;
-  final Color color;
-
-  const _MiniDomainBar({
-    required this.label,
-    required this.percent,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: context.text.labelSmall),
-            Text(
-              '${percent.round()}%',
-              style: context.text.labelSmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        ProgressBar(value: percent / 100, color: color, height: 6),
-      ],
     );
   }
 }
