@@ -975,8 +975,7 @@ class _TodayLessonHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final isInProgress = lesson.status == LessonProgressStatus.IN_PROGRESS;
     final isCompleted = lesson.status == LessonProgressStatus.COMPLETED;
-    final isBackend = DomainBadge.isBackend(lesson.domainCode);
-    final accentColor = isBackend ? AppColors.backend : AppColors.devops;
+    final accentColor = AppColors.backend;
     final progressPercent =
         (lesson.scrollOffsetRatio.clamp(0.0, 1.0) * 100).round();
 
@@ -995,7 +994,7 @@ class _TodayLessonHero extends StatelessWidget {
             ? '${lesson.curriculumCode} · '
             : '';
     final subtitleMeta =
-        '$codePrefix${DailyLessonSummary.levelLabel(lesson.level)} · ${isBackend ? 'Backend' : 'DevOps'}';
+        '$codePrefix${DailyLessonSummary.levelLabel(lesson.level)} · Java & Spring Boot';
     final isCompact = MediaQuery.sizeOf(context).width < 400;
 
     return Container(

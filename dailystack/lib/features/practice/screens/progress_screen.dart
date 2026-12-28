@@ -420,8 +420,7 @@ class _ActivityHeatmapCard extends StatelessWidget {
     final intensity = day.intensity.clamp(0, 4);
     if (intensity == 0) return context.palette.surfaceAlt;
 
-    final isDevops = day.primaryDomain?.toUpperCase() == 'DEVOPS';
-    final base = isDevops ? AppColors.devops : AppColors.backend;
+    const base = AppColors.backend;
     final alpha = switch (intensity) {
       1 => 0.30,
       2 => 0.52,

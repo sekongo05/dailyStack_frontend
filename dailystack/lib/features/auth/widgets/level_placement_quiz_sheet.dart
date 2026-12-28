@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui.dart';
 
-/// Ouvre le quiz diagnostique de 60 secondes (4 questions Backend & DevOps)
+/// Ouvre le quiz diagnostique de 60 secondes (4 questions Java & Spring Boot)
 /// et retourne le niveau recommandé `1..5` choisi par l'utilisateur.
 Future<int?> showLevelPlacementQuizSheet(BuildContext context) {
   return showModalBottomSheet<int>(
@@ -57,45 +57,45 @@ class _LevelPlacementQuizSheet extends StatefulWidget {
       ],
     ),
     _PlacementQuestion(
-      badge: 'Q2 · NIVEAU 2–3 · SQL & DOCKER',
+      badge: 'Q2 · NIVEAU 2–3 · SQL & POO JAVA',
       question:
-          'Pour accélérer `WHERE status = \'PAID\' ORDER BY created_at DESC LIMIT 20` et livrer une image Java légère, que privilégier ?',
+          'Pour accélérer `WHERE status = \'PAID\' ORDER BY created_at DESC LIMIT 20` et comparer deux entités Java en `HashSet`, que privilégier ?',
       options: [
         (
           text:
-              'Un index composite B-Tree `(status, created_at DESC)` et un Dockerfile multi-stage (build Maven puis JRE slim non-root).',
+              'Un index composite B-Tree `(status, created_at DESC)` et une redéfinition cohérente de `equals()` et `hashCode()` basée sur une clé immuable.',
           isCorrect: true,
         ),
         (
           text:
-              'Deux index séparés sur chaque colonne suffisent toujours au tri sans tri mémoire et un conteneur JDK complet root.',
+              'Deux index séparés sur chaque colonne suffisent toujours au tri sans tri mémoire et `==` compare toujours le contenu des objets Java.',
           isCorrect: false,
         ),
         (
           text:
-              'Désactiver les clés primaires PostgreSQL et copier tout le dossier `target/` + `.git` dans une seule étape Docker.',
+              'Désactiver les clés primaires PostgreSQL et redéfinir uniquement `equals()` sans jamais toucher à `hashCode()`.',
           isCorrect: false,
         ),
         (
           text:
-              'Je ne maîtrise pas encore l\'indexation composite ou le multi-stage Docker.',
+              'Je ne maîtrise pas encore l\'indexation composite ou le contrat `equals()` / `hashCode()`.',
           isCorrect: false,
         ),
       ],
     ),
     _PlacementQuestion(
-      badge: 'Q3 · NIVEAU 3–4 · SPRING & KUBERNETES',
+      badge: 'Q3 · NIVEAU 3–4 · SPRING & HIKARICP',
       question:
-          'Une méthode `@Transactional` appelle une API externe lente (3 s) dans un pod Kubernetes. Quel incident critique survient sous charge ?',
+          'Une méthode `@Transactional` appelle une API externe lente (3 s) sous forte charge. Quel incident critique survient en production ?',
       options: [
         (
           text:
-              'Les connexions HikariCP restent verrouillées pendant l\'appel réseau, épuisant le pool DB ; une `livenessProbe` sur la DB déclencherait en plus des redémarrages en cascade.',
+              'Les connexions HikariCP restent verrouillées pendant tout l\'appel réseau, épuisant le pool DB et bloquant les autres requêtes.',
           isCorrect: true,
         ),
         (
           text:
-              'Spring libère automatiquement la connexion JDBC pendant l\'attente HTTP et Kubernetes met la transaction en pause.',
+              'Spring libère automatiquement la connexion JDBC pendant l\'attente HTTP et la reprend à la réponse.',
           isCorrect: false,
         ),
         (
@@ -105,7 +105,7 @@ class _LevelPlacementQuizSheet extends StatefulWidget {
         ),
         (
           text:
-              'Je n\'ai pas encore travaillé sur HikariCP ou les probes Kubernetes en production.',
+              'Je n\'ai pas encore travaillé sur HikariCP ou l\'isolation des transactions Spring en production.',
           isCorrect: false,
         ),
       ],
@@ -170,23 +170,23 @@ class _LevelPlacementQuizSheetState extends State<_LevelPlacementQuizSheet> {
     return switch (level) {
       1 => (
           'Niveau 1 — Amateur',
-          'Idéal pour bâtir des bases solides : protocole HTTP, API REST, terminal Linux, Git et premiers schémas SQL sans jargon inutile.',
+          'Idéal pour bâtir des bases solides : syntaxe Java, POO, protocole HTTP, API REST et premiers schémas SQL sans jargon inutile.',
         ),
       2 => (
           'Niveau 2 — Débutant',
-          'Vous connaissez les bases du Web ! Ce palier consolide la conception REST, le modèle relationnel SQL et vos premiers conteneurs Docker.',
+          'Vous connaissez les bases du Web ! Ce palier consolide la conception REST, les collections Java, le modèle relationnel SQL et JDBC.',
         ),
       3 => (
           'Niveau 3 — Junior',
-          'Bon socle opérationnel : place aux architectures Spring Boot propres, à l\'indexation PostgreSQL, au CI/CD et à Docker Compose.',
+          'Bon socle opérationnel : place aux architectures Spring Boot propres, à JPA/Hibernate, à l\'indexation PostgreSQL et aux tests.',
         ),
       4 => (
           'Niveau 4 — Senior',
-          'Profil expérimenté : vous attaquerez directement la concurrence, HikariCP, les transactions pièges, Kubernetes et l\'observabilité.',
+          'Profil expérimenté : vous attaquerez directement la concurrence Java, HikariCP, les transactions pièges, Spring Security et l\'optimisation JVM.',
         ),
       _ => (
           'Niveau 5 — Expert',
-          'Maîtrise avancée confirmée : plongez dans les internals distribués (Outbox, consensus, MVCC, multi-région, SLO et haute disponibilité).',
+          'Maîtrise avancée confirmée : plongez dans les internals Java/Spring (Outbox, verrous optimistes, MVCC, haute disponibilité et observabilité).',
         ),
     };
   }
