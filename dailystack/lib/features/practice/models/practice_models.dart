@@ -93,6 +93,7 @@ class Exercise {
         'question': question,
         if (codeSnippet != null) 'codeSnippet': codeSnippet,
         'points': points,
+        'inlineCheck': inlineCheck,
         'options': options.map((o) => o.toJson()).toList(),
       };
 }
