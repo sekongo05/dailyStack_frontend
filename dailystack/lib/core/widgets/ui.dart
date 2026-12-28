@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 
 /// Grand titre d'écran (remplace l'AppBar sur les onglets principaux).
@@ -58,7 +59,7 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Carte de base : surface blanche, bordure fine, coins arrondis.
+/// Carte Obsidian Craft : surface graphite noble, bordure lumineuse fine et micro-profondeur.
 class SurfaceCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -77,17 +78,56 @@ class SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(AppRadius.lg);
-    return Material(
-      color: color ?? context.colors.surface,
-      shape: RoundedRectangleBorder(
+    final baseBg = color ?? context.colors.surface;
+    final subtleBorder = borderColor ??
+        (isDark
+            ? Colors.white.withValues(alpha: 0.07)
+            : context.palette.border);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: radius,
-        side: BorderSide(color: borderColor ?? context.palette.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.04),
+            blurRadius: isDark ? 16 : 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
+      child: Material(
+        color: baseBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: subtleBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  onTap!();
+                },
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: isDark && color == null
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.03),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.35],
+                    )
+                  : null,
+            ),
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
       ),
     );
   }
@@ -313,52 +353,80 @@ class _PrimaryButtonState extends State<PrimaryButton> {
         onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
         onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
         onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
-        onTap: enabled ? widget.onPressed : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 80),
-          width: double.infinity,
-          margin: EdgeInsets.only(top: enabled && _pressed ? 3.0 : 0.0),
-          padding: EdgeInsets.only(bottom: lipHeight),
-          decoration: BoxDecoration(
-            color: lipColor,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                widget.onPressed?.call();
+              }
+            : null,
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 90),
+          scale: enabled && _pressed ? 0.985 : 1.0,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            width: double.infinity,
+            margin: EdgeInsets.only(top: enabled && _pressed ? 2.5 : 0.0),
+            padding: EdgeInsets.only(bottom: lipHeight),
             decoration: BoxDecoration(
-              color: bgColor,
+              color: lipColor,
               borderRadius: BorderRadius.circular(AppRadius.md),
+              boxShadow: enabled
+                  ? [
+                      BoxShadow(
+                        color: bgColor.withValues(alpha: 0.24),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
             ),
-            alignment: Alignment.center,
-            child: widget.isLoading
-                ? SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: fgColor,
-                    ),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (widget.icon != null) ...[
-                        Icon(widget.icon, size: 20, color: fgColor),
-                        const SizedBox(width: AppSpacing.sm),
-                      ],
-                      Flexible(
-                        child: Text(
-                          widget.label,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.labelLarge?.copyWith(
-                            color: fgColor,
-                            fontWeight: FontWeight.w700,
+            child: Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: enabled ? null : bgColor,
+                gradient: enabled
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.lerp(bgColor, Colors.white, 0.08) ?? bgColor,
+                          bgColor,
+                        ],
+                      )
+                    : null,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              alignment: Alignment.center,
+              child: widget.isLoading
+                  ? SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: fgColor,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(widget.icon, size: 20, color: fgColor),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.labelLarge?.copyWith(
+                              color: fgColor,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),

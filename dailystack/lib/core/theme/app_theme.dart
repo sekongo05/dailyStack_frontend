@@ -1,47 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Couleurs de marque et sémantiques (Charte « Dev Studio » : Vert Spring & Ambre Java).
+/// Couleurs de marque et sémantiques (Charte « Obsidian Craft » : Graphite Pur, Émeraude & Ambre).
 class AppColors {
   AppColors._();
 
-  // Marque (Vert Spring lumineux & profond)
-  static const Color brand = Color(0xFF10B981);
-  static const Color brandBright = Color(0xFF34D399);
-  static const Color brandDark = Color(0xFF047857);
-  static const Color brandSoft = Color(0xFF064E3B);
+  // Marque (Émeraude électrique maîtrisé)
+  static const Color brand = Color(0xFF22C55E);
+  static const Color brandBright = Color(0xFF4ADE80);
+  static const Color brandDark = Color(0xFF15803D);
+  static const Color brandSoft = Color(0xFF052E16);
 
-  // Accent Flamme / Énergie quotidienne (Ambre chaud & Or)
+  // Accent Flamme / Énergie quotidienne (Ambre cuivré & Or)
   static const Color flameGold = Color(0xFFFBBF24);
-  static const Color emblemBgTop = Color(0xFF11221C);
-  static const Color emblemBgBottom = Color(0xFF09120F);
-  static const Color emblemBorder = Color(0xFF1E3A30);
+  static const Color emblemBgTop = Color(0xFF15151C);
+  static const Color emblemBgBottom = Color(0xFF09090D);
+  static const Color emblemBorder = Color(0xFF272732);
 
   // Domaines
-  static const Color backend = Color(0xFF10B981);
-  static const Color devops = Color(0xFF0EA5E9);
+  static const Color backend = Color(0xFF22C55E);
+  static const Color devops = Color(0xFF38BDF8);
 
   // Sémantiques
-  static const Color success = Color(0xFF10B981);
+  static const Color success = Color(0xFF22C55E);
   static const Color error = Color(0xFFEF4444);
   static const Color warning = Color(0xFFF59E0B);
   static const Color streak = Color(0xFFF59E0B);
 
   // Neutres clairs (conservés pour compatibilité)
-  static const Color lightBackground = Color(0xFFF6F9F7);
+  static const Color lightBackground = Color(0xFFFAF9F6);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceAlt = Color(0xFFEEF3F0);
-  static const Color lightTextPrimary = Color(0xFF0C1311);
-  static const Color lightTextSecondary = Color(0xFF5F706A);
-  static const Color lightBorder = Color(0xFFDDE6E2);
+  static const Color lightSurfaceAlt = Color(0xFFF1F1EE);
+  static const Color lightTextPrimary = Color(0xFF111827);
+  static const Color lightTextSecondary = Color(0xFF64748B);
+  static const Color lightBorder = Color(0xFFE5E7EB);
 
-  // Neutres sombres ("Dev Studio" Ardoise Nuit)
-  static const Color darkBackground = Color(0xFF0C1311);
-  static const Color darkSurface = Color(0xFF131D1A);
-  static const Color darkSurfaceAlt = Color(0xFF192622);
-  static const Color darkTextPrimary = Color(0xFFF3F7F5);
-  static const Color darkTextSecondary = Color(0xFF94A8A0);
-  static const Color darkBorder = Color(0xFF23352F);
+  // Neutres sombres ("Obsidian Craft" Graphite Pur)
+  static const Color darkBackground = Color(0xFF09090B);
+  static const Color darkSurface = Color(0xFF121216);
+  static const Color darkSurfaceAlt = Color(0xFF18181F);
+  static const Color darkTextPrimary = Color(0xFFFAFAFA);
+  static const Color darkTextBody = Color(0xFFE4E4E7);
+  static const Color darkTextSecondary = Color(0xFF8E8E9A);
+  static const Color darkBorder = Color(0xFF22222A);
 }
 
 class AppSpacing {
@@ -159,7 +160,11 @@ class AppTheme {
       outlineVariant: palette.border,
     );
 
-    final textTheme = _textTheme(textPrimary, palette.textMuted);
+    final textTheme = _textTheme(
+      textPrimary,
+      isDark ? AppColors.darkTextBody : textPrimary,
+      palette.textMuted,
+    );
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
     );
@@ -350,7 +355,7 @@ class AppTheme {
     );
   }
 
-  static TextTheme _textTheme(Color primary, Color muted) {
+  static TextTheme _textTheme(Color primary, Color body, Color muted) {
     final base = GoogleFonts.interTextTheme();
     TextStyle? s(TextStyle? style, double size, FontWeight weight,
             {double height = 1.35, double spacing = 0, Color? color}) =>
@@ -380,8 +385,8 @@ class AppTheme {
       titleLarge: heading(19, FontWeight.w700, height: 1.25, spacing: -0.2),
       titleMedium: s(base.titleMedium, 16, FontWeight.w600, spacing: -0.1),
       titleSmall: s(base.titleSmall, 14, FontWeight.w600),
-      bodyLarge: s(base.bodyLarge, 15.5, FontWeight.w400, height: 1.6),
-      bodyMedium: s(base.bodyMedium, 14.5, FontWeight.w400, height: 1.5),
+      bodyLarge: s(base.bodyLarge, 15.5, FontWeight.w400, height: 1.65, color: body),
+      bodyMedium: s(base.bodyMedium, 14.5, FontWeight.w400, height: 1.55, color: body),
       bodySmall: s(base.bodySmall, 13, FontWeight.w500, height: 1.45, color: muted),
       labelLarge: s(base.labelLarge, 14.5, FontWeight.w600),
       labelMedium: s(base.labelMedium, 13, FontWeight.w600),

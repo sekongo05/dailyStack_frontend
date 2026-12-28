@@ -208,14 +208,14 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
       width: double.infinity,
       margin: widget.margin,
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1120),
+        color: const Color(0xFF0D0D12),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: const Color(0xFF1E293B)),
+        border: Border.all(color: const Color(0xFF23232E)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.24),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -229,9 +229,9 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
               vertical: 8,
             ),
             decoration: const BoxDecoration(
-              color: Color(0xFF111827),
+              color: Color(0xFF14141B),
               border: Border(
-                bottom: BorderSide(color: Color(0xFF1E293B)),
+                bottom: BorderSide(color: Color(0xFF23232E)),
               ),
             ),
             child: Row(

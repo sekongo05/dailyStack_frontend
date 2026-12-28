@@ -358,6 +358,7 @@ class HomeScreen extends ConsumerWidget {
                   // V2 : Veille technologique masquée en V1 Java & Spring Boot
                   if (const bool.fromEnvironment('ENABLE_TECH_WATCH', defaultValue: false))
                     _NewsPreview(news: bootstrap?.recentNews ?? const []),
+                  const SizedBox(height: 92),
                 ],
               ),
             ),
@@ -926,13 +927,44 @@ class _TodayLessonHero extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         color: AppColors.darkSurface,
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.45),
-          width: 1.2,
+          color: accentColor.withValues(alpha: 0.35),
+          width: 1.1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withValues(alpha: 0.08),
+            blurRadius: 28,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
+          Positioned(
+            top: -54,
+            right: -44,
+            child: IgnorePointer(
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accentColor.withValues(alpha: 0.22),
+                      accentColor.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Padding(
             padding: EdgeInsets.all(
               isCompact ? AppSpacing.md : AppSpacing.lg - 4,
