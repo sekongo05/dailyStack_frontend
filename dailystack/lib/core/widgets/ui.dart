@@ -112,22 +112,7 @@ class SurfaceCard extends StatelessWidget {
                   HapticFeedback.selectionClick();
                   onTap!();
                 },
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: isDark && color == null
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        tokens.specularHighlight,
-                        Colors.transparent,
-                      ],
-                      stops: const [0.0, 0.35],
-                    )
-                  : null,
-            ),
-            child: Padding(padding: padding, child: child),
-          ),
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
@@ -461,25 +446,11 @@ class AppLogo extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           borderRadius: radius,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              tokens.emblemBgTop,
-              tokens.emblemBgBottom,
-            ],
-          ),
+          color: tokens.emblemBgTop,
           border: Border.all(
             color: tokens.emblemBorder,
             width: 1.2,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: tokens.brand.withValues(alpha: 0.22),
-              blurRadius: size * 0.24,
-              offset: Offset(0, size * 0.08),
-            ),
-          ],
         ),
         child: ClipRRect(
           borderRadius: radius,
@@ -493,7 +464,7 @@ class AppLogo extends StatelessWidget {
   }
 }
 
-/// Monogramme « DS » en couches de verre 3D lumineux (Obsidienne + Violet + Blanc pur).
+/// Monogramme « DS » géométrique mat en deux plans superposés (sans dégradé).
 class _DsGlassLogoPainter extends CustomPainter {
   final AppThemeTokens tokens;
   const _DsGlassLogoPainter({required this.tokens});
@@ -502,41 +473,9 @@ class _DsGlassLogoPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-
-    // 1. Halo ambiant violet diffus sur fond obsidienne
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.15, -0.15),
-        radius: 0.78,
-        colors: [
-          tokens.brand.withValues(alpha: 0.34),
-          tokens.brandBright.withValues(alpha: 0.10),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.45, 1.0],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), glowPaint);
-
-    // 2. Reflet vitré diagonal très subtil en haut à gauche
-    final sheenPath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(w * 0.78, 0)
-      ..lineTo(0, h * 0.62)
-      ..close();
-    final sheenPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(alpha: 0.08),
-          Colors.white.withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, w * 0.78, h * 0.62));
-    canvas.drawPath(sheenPath, sheenPaint);
-
     final strokeW = w * 0.092;
 
-    // 3. Couche arrière (verre violet lumineux) : Lettre « D » géométrique
+    // 1. Couche arrière : Lettre « D » géométrique en violet mat
     final dRect = Rect.fromLTWH(w * 0.22, h * 0.26, w * 0.34, h * 0.44);
     final dPath = Path()
       ..moveTo(dRect.left, dRect.top)
@@ -555,51 +494,22 @@ class _DsGlassLogoPainter extends CustomPainter {
       ..lineTo(dRect.left, dRect.bottom)
       ..close();
 
-    // Ombre portée du « D »
     canvas.drawPath(
-      dPath.shift(Offset(0, h * 0.03)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.46)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW
-        ..strokeJoin = StrokeJoin.round
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.035),
+      dPath,
+      Paint()..color = tokens.brand.withValues(alpha: 0.16),
     );
 
-    // Remplissage verre translucide interne du « D »
     canvas.drawPath(
       dPath,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            tokens.brand.withValues(alpha: 0.24),
-            tokens.brandDark.withValues(alpha: 0.12),
-          ],
-        ).createShader(dRect),
-    );
-
-    // Contour principal du « D » en dégradé violet lumineux
-    canvas.drawPath(
-      dPath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            tokens.brandBright,
-            tokens.brand,
-            tokens.brandDark,
-          ],
-        ).createShader(dRect)
+        ..color = tokens.brand
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeW
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
 
-    // 4. Couche avant (verre blanc pur / lilas) : Lettre « S » superposée
+    // 2. Couche avant : Lettre « S » nette superposée
     final sLeft = w * 0.50;
     final sRight = w * 0.76;
     final sTop = h * 0.31;
@@ -633,42 +543,20 @@ class _DsGlassLogoPainter extends CustomPainter {
         sBot - (sBot - sMid) * 0.14,
       );
 
-    final sRect = Rect.fromLTRB(sLeft, sTop, sRight, sBot);
-
-    // Ombre 3D projetée par le « S » sur le « D »
+    // Ombre franche de séparation sur le « D »
     canvas.drawPath(
-      sPath.shift(Offset(-w * 0.022, h * 0.032)),
+      sPath.shift(Offset(-w * 0.018, h * 0.022)),
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.58)
+        ..color = tokens.emblemBgBottom.withValues(alpha: 0.75)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW * 1.18
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.038),
+        ..strokeWidth = strokeW * 1.15
+        ..strokeCap = StrokeCap.round,
     );
 
-    // Halo violet doux autour du « S »
     canvas.drawPath(
       sPath,
       Paint()
-        ..color = tokens.brandBright.withValues(alpha: 0.32)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW * 1.24
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.028),
-    );
-
-    // Corps verre blanc -> lilas du « S »
-    canvas.drawPath(
-      sPath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white,
-            Color.lerp(Colors.white, tokens.brandBright, 0.28)!,
-          ],
-        ).createShader(sRect)
+        ..color = tokens.onBrand
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeW
         ..strokeCap = StrokeCap.round,
