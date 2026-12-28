@@ -53,9 +53,9 @@ class _DailyStackAppState extends ConsumerState<DailyStackApp> {
     return MaterialApp.router(
       title: 'DailyStack',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.dark,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.light(),
+      themeMode: ThemeMode.light,
       routerConfig: AppRouter.router,
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
