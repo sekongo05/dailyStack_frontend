@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ide_code_block.dart';
+import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
 import '../../home/screens/home_screen.dart';
@@ -474,7 +475,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.md),
-                          MarkdownBody(
+                          ResponsiveMarkdownBody(
                             data: sanitizeQuizMarkdown(exercise.question),
                             styleSheet: _inlineMarkdownStyle(
                               context,
@@ -1158,7 +1159,7 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                           ],
                           if (result.optionFeedback != null &&
                               result.optionFeedback!.isNotEmpty) ...[
-                            MarkdownBody(
+                            ResponsiveMarkdownBody(
                               data: sanitizeQuizMarkdown(result.optionFeedback!),
                               styleSheet: mdStyle.copyWith(
                                 p: context.text.titleSmall
@@ -1168,7 +1169,7 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                             const SizedBox(height: AppSpacing.xs + 2),
                           ],
                           if (result.explanation.isNotEmpty)
-                            MarkdownBody(
+                            ResponsiveMarkdownBody(
                               data: sanitizeQuizMarkdown(result.explanation),
                               styleSheet: mdStyle,
                             ),
