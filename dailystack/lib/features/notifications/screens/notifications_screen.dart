@@ -133,11 +133,12 @@ class NotificationsScreen extends ConsumerWidget {
                         const rootTabs = {
                           '/home',
                           '/learning',
-                          '/watch',
                           '/progress',
                           '/profile',
                         };
-                        if (rootTabs.contains(route)) {
+                        if (route == '/watch') {
+                          context.go('/home');
+                        } else if (rootTabs.contains(route)) {
                           context.go(route);
                         } else {
                           await context.push(route);
@@ -145,7 +146,7 @@ class NotificationsScreen extends ConsumerWidget {
                       } else if (item.lessonId > 0) {
                         await context.push('/lessons/${item.lessonId}');
                       } else {
-                        context.go('/watch');
+                        context.go('/home');
                       }
                     }
                   },

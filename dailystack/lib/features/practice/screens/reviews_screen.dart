@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/domain_badge.dart';
@@ -39,11 +40,11 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
         future: _reviewsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const AppLoadingView(message: 'Chargement des révisions...');
+            return const ListSkeletonView();
           }
           if (snapshot.hasError) {
             return AppErrorView(
-              message: snapshot.error.toString(),
+              message: userFriendlyError(snapshot.error),
               onRetry: _refresh,
             );
           }

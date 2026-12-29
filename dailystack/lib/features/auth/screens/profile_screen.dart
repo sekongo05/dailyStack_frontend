@@ -74,7 +74,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = userFriendlyError(e);
         _isLoading = false;
       });
     }
@@ -189,7 +189,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           Expanded(
             child: _isLoading
-                ? const AppLoadingView(message: 'Chargement du profil...')
+                ? const ListSkeletonView()
                 : _error != null || _profile == null
                     ? AppErrorView(
                         message: _error ?? 'Profil indisponible.',
