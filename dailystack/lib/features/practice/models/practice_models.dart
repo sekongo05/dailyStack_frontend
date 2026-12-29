@@ -247,17 +247,57 @@ class ActivityDay {
       };
 }
 
-enum StreakStatus { ACTIVE_TODAY, PENDING_TODAY, FROZEN, EXTINGUISHED }
+enum StreakStatus {
+  ACTIVE_TODAY,
+  PENDING_TODAY,
+  FROZEN,
+  EMBER,
+  REST_DAY,
+  EXTINGUISHED
+}
 
 StreakStatus parseStreakStatus(String? raw, {int fallbackStreakDays = 0}) {
   return switch (raw?.toUpperCase()) {
     'ACTIVE_TODAY' => StreakStatus.ACTIVE_TODAY,
     'PENDING_TODAY' => StreakStatus.PENDING_TODAY,
     'FROZEN' => StreakStatus.FROZEN,
+    'EMBER' => StreakStatus.EMBER,
+    'REST_DAY' => StreakStatus.REST_DAY,
     'EXTINGUISHED' => StreakStatus.EXTINGUISHED,
     _ => fallbackStreakDays > 0
         ? StreakStatus.ACTIVE_TODAY
         : StreakStatus.EXTINGUISHED,
+  };
+}
+
+enum FlameTier { NONE, SPARK, STEADY, FORGE, MASTER }
+
+FlameTier parseFlameTier(String? raw, {int fallbackStreakDays = 0}) {
+  return switch (raw?.toUpperCase()) {
+    'NONE' => FlameTier.NONE,
+    'SPARK' => FlameTier.SPARK,
+    'STEADY' => FlameTier.STEADY,
+    'FORGE' => FlameTier.FORGE,
+    'MASTER' => FlameTier.MASTER,
+    _ => fallbackStreakDays <= 0
+        ? FlameTier.NONE
+        : fallbackStreakDays < 7
+            ? FlameTier.SPARK
+            : fallbackStreakDays < 21
+                ? FlameTier.STEADY
+                : fallbackStreakDays < 50
+                    ? FlameTier.FORGE
+                    : FlameTier.MASTER,
+  };
+}
+
+String flameTierLabel(FlameTier tier) {
+  return switch (tier) {
+    FlameTier.NONE => 'Éteinte',
+    FlameTier.SPARK => 'Étincelle',
+    FlameTier.STEADY => 'Flamme Stable',
+    FlameTier.FORGE => 'Flamme de Forge',
+    FlameTier.MASTER => 'Flamme Maître',
   };
 }
 
@@ -270,7 +310,15 @@ class ProgressSummary {
   final double exercisesSuccessRate;
   final int streakDays;
   final StreakStatus streakStatus;
+  final FlameTier flameTier;
+  final int bestStreakDays;
   final int streakShields;
+  final int shieldShards;
+  final int shieldShardsTarget;
+  final int rescueStreakDays;
+  final bool rescueLessonCompleted;
+  final bool rescueQuizPassed;
+  final String? restDayOfWeek;
   final bool shieldUsedRecently;
   final int dueReviewsCount;
   final List<ConceptMasterySummary> notions;
@@ -285,7 +333,15 @@ class ProgressSummary {
     required this.exercisesSuccessRate,
     required this.streakDays,
     this.streakStatus = StreakStatus.EXTINGUISHED,
+    this.flameTier = FlameTier.NONE,
+    this.bestStreakDays = 0,
     this.streakShields = 1,
+    this.shieldShards = 0,
+    this.shieldShardsTarget = 3,
+    this.rescueStreakDays = 0,
+    this.rescueLessonCompleted = false,
+    this.rescueQuizPassed = false,
+    this.restDayOfWeek,
     this.shieldUsedRecently = false,
     required this.dueReviewsCount,
     required this.notions,
@@ -308,7 +364,19 @@ class ProgressSummary {
         json['streakStatus'] as String?,
         fallbackStreakDays: json['streakDays'] as int? ?? 0,
       ),
+      flameTier: parseFlameTier(
+        json['flameTier'] as String?,
+        fallbackStreakDays: json['streakDays'] as int? ?? 0,
+      ),
+      bestStreakDays: (json['bestStreakDays'] as num?)?.toInt() ??
+          (json['streakDays'] as int? ?? 0),
       streakShields: json['streakShields'] as int? ?? 1,
+      shieldShards: (json['shieldShards'] as num?)?.toInt() ?? 0,
+      shieldShardsTarget: (json['shieldShardsTarget'] as num?)?.toInt() ?? 3,
+      rescueStreakDays: (json['rescueStreakDays'] as num?)?.toInt() ?? 0,
+      rescueLessonCompleted: json['rescueLessonCompleted'] as bool? ?? false,
+      rescueQuizPassed: json['rescueQuizPassed'] as bool? ?? false,
+      restDayOfWeek: json['restDayOfWeek'] as String?,
       shieldUsedRecently: json['shieldUsedRecently'] as bool? ?? false,
       dueReviewsCount: json['dueReviewsCount'] as int? ?? 0,
       notions: (json['notions'] as List<dynamic>? ?? [])
@@ -329,7 +397,15 @@ class ProgressSummary {
         'exercisesSuccessRate': exercisesSuccessRate,
         'streakDays': streakDays,
         'streakStatus': streakStatus.name,
+        'flameTier': flameTier.name,
+        'bestStreakDays': bestStreakDays,
         'streakShields': streakShields,
+        'shieldShards': shieldShards,
+        'shieldShardsTarget': shieldShardsTarget,
+        'rescueStreakDays': rescueStreakDays,
+        'rescueLessonCompleted': rescueLessonCompleted,
+        'rescueQuizPassed': rescueQuizPassed,
+        if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
         'shieldUsedRecently': shieldUsedRecently,
         'dueReviewsCount': dueReviewsCount,
         'notions': notions.map((n) => n.toJson()).toList(),

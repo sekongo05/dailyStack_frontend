@@ -281,6 +281,22 @@ class HomeScreen extends ConsumerWidget {
                   const PwaInstallBanner(),
                   const NotificationOptInCard(),
                   _LevelMissionBanner(summary: bootstrap?.progressSummary),
+                  if (bootstrap?.streakStatus == StreakStatus.EMBER) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    _HotfixRescueBanner(
+                      rescueStreakDays: bootstrap!.rescueStreakDays,
+                      lessonDone: bootstrap.rescueLessonCompleted,
+                      quizPassed: bootstrap.rescueQuizPassed,
+                      onOpenLesson: () async {
+                        await context.push('/lessons/${lesson.id}');
+                        await _refreshAll(ref);
+                      },
+                      onOpenQuiz: () async {
+                        await context.push('/lessons/${lesson.id}/exercises');
+                        await _refreshAll(ref);
+                      },
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.md),
                   _TodayLessonHero(
                     lesson: lesson,
@@ -359,10 +375,13 @@ class _Greeting extends ConsumerWidget {
   void _showStreakShieldSheet(
     BuildContext context, {
     required int shields,
+    required int shards,
+    required int shardsTarget,
     required bool usedRecently,
-    required int completedLessons,
+    required String? restDayOfWeek,
   }) {
-    final lessonsIntoCycle = completedLessons % 7;
+    final safeTarget = shardsTarget <= 0 ? 3 : shardsTarget;
+    final clampedShards = shards.clamp(0, safeTarget);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -392,11 +411,11 @@ class _Greeting extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bouclier de série',
+                          'Forge à Boucliers',
                           style: ctx.text.titleLarge,
                         ),
                         Text(
-                          '$shields / 3 bouclier(s) disponible(s)',
+                          '$shields / 3 bouclier(s) en réserve',
                           style: ctx.text.bodySmall?.copyWith(
                             color: AppColors.brand,
                             fontWeight: FontWeight.w700,
@@ -409,27 +428,90 @@ class _Greeting extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Bouclier de série : protège automatiquement votre série si vous manquez 1 journée. +1 bouclier toutes les 7 leçons terminées (max 3).',
+                'Chaque bouclier protège automatiquement votre série si vous manquez 1 journée. Forgez de nouveaux boucliers par votre maîtrise :',
                 style: ctx.text.bodyMedium,
               ),
               if (shields < 3) ...[
                 const SizedBox(height: AppSpacing.md),
-                ProgressBar(
-                  value: lessonsIntoCycle / 7,
-                  color: AppColors.brand,
-                  height: 7,
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ctx.tokens.surfaceAlt,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(color: ctx.tokens.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Éclats de bouclier',
+                            style: ctx.text.labelLarge,
+                          ),
+                          Text(
+                            '$clampedShards / $safeTarget',
+                            style: ctx.text.labelLarge?.copyWith(
+                              color: AppColors.brand,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ProgressBar(
+                        value: clampedShards / safeTarget,
+                        color: AppColors.brand,
+                        height: 7,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '• +1 éclat : Quiz parfait (100 %)\n'
+                        '• +1 éclat : Révision espacée validée\n'
+                        '• +1 éclat : Tous les 3 jours de série',
+                        style: ctx.text.bodySmall?.copyWith(
+                          color: ctx.tokens.textMuted,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '$lessonsIntoCycle / 7 leçons avant le prochain bouclier',
-                  style: ctx.text.bodySmall?.copyWith(
-                    color: ctx.palette.textMuted,
-                    fontWeight: FontWeight.w600,
+              ],
+              if (restDayOfWeek != null && restDayOfWeek.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm + 4),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.brand.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(
+                      color: AppColors.brand.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.weekend_rounded,
+                        size: 18,
+                        color: AppColors.brand,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'Jour de repos actif : ${_weekdayLabelFr(restDayOfWeek)} (aucun bouclier consommé ce jour-là).',
+                          style: ctx.text.labelMedium?.copyWith(
+                            color: AppColors.brand,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
               if (usedRecently) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm + 4),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -471,7 +553,10 @@ class _Greeting extends ConsumerWidget {
   void _showStreakStatusSheet(
     BuildContext context, {
     required int days,
+    required int bestStreakDays,
     required StreakStatus status,
+    required FlameTier flameTier,
+    required int rescueStreakDays,
   }) {
     final (icon, color, title, body) = switch (status) {
       StreakStatus.ACTIVE_TODAY => (
@@ -492,12 +577,33 @@ class _Greeting extends ConsumerWidget {
           'Flamme gelée & protégée ($days j)',
           'Un bouclier a été utilisé pour sauver votre série après la séance manquée d\'hier. Validez celle d\'aujourd\'hui pour la rallumer !',
         ),
+      StreakStatus.EMBER => (
+          Icons.whatshot_rounded,
+          AppColors.warning,
+          'Mode Braise · Sursis 24h ($rescueStreakDays j)',
+          'Séance d\'hier manquée sans bouclier ! Terminez la leçon du jour ET réussissez le quiz à ≥ 80 % avant minuit pour sauver votre série.',
+        ),
+      StreakStatus.REST_DAY => (
+          Icons.weekend_rounded,
+          AppColors.brand,
+          'Jour de repos planifié ($days j)',
+          'Votre série est préservée sans consommer de bouclier. Profitez de votre pause ou avancez si vous le souhaitez !',
+        ),
       StreakStatus.EXTINGUISHED => (
           Icons.local_fire_department_outlined,
           context.palette.textMuted,
           'Flamme éteinte',
-          'Vous avez manqué une séance sans bouclier. Terminez la leçon du jour et ses QCM pour rallumer votre flamme à 1 !',
+          'Terminez la leçon du jour et ses QCM pour rallumer votre flamme à 1 !',
         ),
+    };
+
+    final tierName = flameTierLabel(flameTier);
+    final nextGoal = switch (flameTier) {
+      FlameTier.NONE => 'Prochain stade : Étincelle (1 jour)',
+      FlameTier.SPARK => 'Prochain stade : Flamme Stable (7 jours)',
+      FlameTier.STEADY => 'Prochain stade : Flamme de Forge (21 jours)',
+      FlameTier.FORGE => 'Prochain stade : Flamme Maître (50 jours)',
+      FlameTier.MASTER => 'Stade maximal atteint : Flamme Maître',
     };
 
     showModalBottomSheet<void>(
@@ -521,12 +627,39 @@ class _Greeting extends ConsumerWidget {
                   IconTile(icon: icon, color: color, size: 46),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text(title, style: ctx.text.titleLarge),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: ctx.text.titleLarge),
+                        Text(
+                          'Stade : $tierName · Record : $bestStreakDays j',
+                          style: ctx.text.bodySmall?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
               Text(body, style: ctx.text.bodyMedium),
+              const SizedBox(height: AppSpacing.sm + 4),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ctx.tokens.surfaceAlt,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: ctx.tokens.border),
+                ),
+                child: Text(
+                  nextGoal,
+                  style: ctx.text.labelMedium?.copyWith(
+                    color: ctx.tokens.textMuted,
+                  ),
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
               PrimaryButton(
                 label: 'Compris',
@@ -537,6 +670,19 @@ class _Greeting extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  static String _weekdayLabelFr(String raw) {
+    return switch (raw.toUpperCase()) {
+      'MONDAY' => 'Lundi',
+      'TUESDAY' => 'Mardi',
+      'WEDNESDAY' => 'Mercredi',
+      'THURSDAY' => 'Jeudi',
+      'FRIDAY' => 'Vendredi',
+      'SATURDAY' => 'Samedi',
+      'SUNDAY' => 'Dimanche',
+      _ => raw,
+    };
   }
 
   @override
@@ -559,6 +705,27 @@ class _Greeting extends ConsumerWidget {
         bootstrap?.progressSummary?.streakShields ??
         user?.streakShields ??
         1;
+    final shieldShards = bootstrap?.shieldShards ??
+        bootstrap?.progressSummary?.shieldShards ??
+        user?.preferences?.shieldShards ??
+        0;
+    final shieldShardsTarget = bootstrap?.shieldShardsTarget ??
+        bootstrap?.progressSummary?.shieldShardsTarget ??
+        3;
+    final flameTier = bootstrap?.flameTier ??
+        bootstrap?.progressSummary?.flameTier ??
+        user?.flameTier ??
+        parseFlameTier(null, fallbackStreakDays: streakDays);
+    final bestStreakDays = bootstrap?.bestStreakDays ??
+        bootstrap?.progressSummary?.bestStreakDays ??
+        user?.bestStreakDays ??
+        streakDays;
+    final rescueStreakDays = bootstrap?.rescueStreakDays ??
+        bootstrap?.progressSummary?.rescueStreakDays ??
+        0;
+    final restDayOfWeek = bootstrap?.restDayOfWeek ??
+        bootstrap?.progressSummary?.restDayOfWeek ??
+        user?.preferences?.restDayOfWeek;
     final shieldUsedRecently =
         bootstrap?.progressSummary?.shieldUsedRecently ?? false;
     final name = user?.username;
@@ -640,23 +807,31 @@ class _Greeting extends ConsumerWidget {
                 ),
               ),
               _StreakChip(
-                days: streakDays,
+                days: streakStatus == StreakStatus.EMBER
+                    ? rescueStreakDays
+                    : streakDays,
                 status: streakStatus,
+                flameTier: flameTier,
                 onTap: () => _showStreakStatusSheet(
                   context,
                   days: streakDays,
+                  bestStreakDays: bestStreakDays,
                   status: streakStatus,
+                  flameTier: flameTier,
+                  rescueStreakDays: rescueStreakDays,
                 ),
               ),
               const SizedBox(width: 6),
               _StreakShieldChip(
                 shields: shields,
+                shards: shieldShards,
                 onTap: () => _showStreakShieldSheet(
                   context,
                   shields: shields,
+                  shards: shieldShards,
+                  shardsTarget: shieldShardsTarget,
                   usedRecently: shieldUsedRecently,
-                  completedLessons:
-                      bootstrap?.progressSummary?.totalLessonsCompleted ?? 0,
+                  restDayOfWeek: restDayOfWeek,
                 ),
               ),
               IconButton(
@@ -720,20 +895,26 @@ class _SyncingPill extends StatelessWidget {
 class _StreakChip extends StatelessWidget {
   final int days;
   final StreakStatus status;
+  final FlameTier flameTier;
   final VoidCallback onTap;
 
   const _StreakChip({
     required this.days,
     required this.status,
+    required this.flameTier,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final activeColor = switch (flameTier) {
+      FlameTier.FORGE || FlameTier.MASTER => AppColors.brand,
+      _ => AppColors.streak,
+    };
     final (icon, color, bgAlpha, semantic) = switch (status) {
       StreakStatus.ACTIVE_TODAY => (
           Icons.local_fire_department_rounded,
-          AppColors.streak,
+          activeColor,
           0.14,
           'Flamme allumée : $days jours',
         ),
@@ -748,6 +929,18 @@ class _StreakChip extends StatelessWidget {
           AppColors.devops,
           0.14,
           'Flamme gelée et protégée : $days jours',
+        ),
+      StreakStatus.EMBER => (
+          Icons.whatshot_rounded,
+          AppColors.warning,
+          0.16,
+          'Mode Braise : sauvez votre série de $days jours',
+        ),
+      StreakStatus.REST_DAY => (
+          Icons.weekend_rounded,
+          AppColors.brand,
+          0.12,
+          'Jour de repos planifié : $days jours préservés',
         ),
       StreakStatus.EXTINGUISHED => (
           Icons.local_fire_department_outlined,
@@ -788,10 +981,12 @@ class _StreakChip extends StatelessWidget {
 
 class _StreakShieldChip extends StatelessWidget {
   final int shields;
+  final int shards;
   final VoidCallback onTap;
 
   const _StreakShieldChip({
     required this.shields,
+    required this.shards,
     required this.onTap,
   });
 
@@ -799,7 +994,7 @@ class _StreakShieldChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Bouclier de série : $shields disponible(s)',
+      label: 'Bouclier de série : $shields disponible(s), $shards sur 3 éclats',
       child: Material(
         color: AppColors.brand.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -818,7 +1013,7 @@ class _StreakShieldChip extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '$shields',
+                  shards > 0 ? '$shields·$shards/3' : '$shields',
                   style:
                       context.text.labelLarge?.copyWith(color: AppColors.brand),
                 ),
@@ -827,6 +1022,125 @@ class _StreakShieldChip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _HotfixRescueBanner extends StatelessWidget {
+  final int rescueStreakDays;
+  final bool lessonDone;
+  final bool quizPassed;
+  final VoidCallback onOpenLesson;
+  final VoidCallback onOpenQuiz;
+
+  const _HotfixRescueBanner({
+    required this.rescueStreakDays,
+    required this.lessonDone,
+    required this.quizPassed,
+    required this.onOpenLesson,
+    required this.onOpenQuiz,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      color: AppColors.warning.withValues(alpha: 0.08),
+      borderColor: AppColors.warning,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const IconTile(
+                icon: Icons.whatshot_rounded,
+                color: AppColors.warning,
+                size: 38,
+              ),
+              const SizedBox(width: AppSpacing.sm + 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mode Braise · Sauve ta série ($rescueStreakDays j)',
+                      style: context.text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Défi Hotfix disponible jusqu’à minuit',
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.tokens.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm + 4),
+          _HotfixStepRow(
+            done: lessonDone,
+            label: 'Terminer la leçon du jour',
+            actionLabel: lessonDone ? 'Fait' : 'Lire',
+            onTap: lessonDone ? null : onOpenLesson,
+          ),
+          const SizedBox(height: 6),
+          _HotfixStepRow(
+            done: quizPassed,
+            label: 'Réussir le quiz à ≥ 80 %',
+            actionLabel: quizPassed ? 'Fait' : 'Quiz',
+            onTap: quizPassed ? null : onOpenQuiz,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HotfixStepRow extends StatelessWidget {
+  final bool done;
+  final String label;
+  final String actionLabel;
+  final VoidCallback? onTap;
+
+  const _HotfixStepRow({
+    required this.done,
+    required this.label,
+    required this.actionLabel,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(
+          done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+          size: 18,
+          color: done ? AppColors.success : AppColors.warning,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: context.text.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              decoration: done ? TextDecoration.lineThrough : null,
+            ),
+          ),
+        ),
+        if (onTap != null)
+          TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(actionLabel),
+          ),
+      ],
     );
   }
 }

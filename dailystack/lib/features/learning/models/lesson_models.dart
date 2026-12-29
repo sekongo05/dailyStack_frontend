@@ -303,6 +303,14 @@ class HomeBootstrap {
   final int unreadNotificationsCount;
   final int streakShields;
   final StreakStatus streakStatus;
+  final FlameTier flameTier;
+  final int bestStreakDays;
+  final int shieldShards;
+  final int shieldShardsTarget;
+  final int rescueStreakDays;
+  final bool rescueLessonCompleted;
+  final bool rescueQuizPassed;
+  final String? restDayOfWeek;
 
   HomeBootstrap({
     required this.todayLesson,
@@ -315,6 +323,14 @@ class HomeBootstrap {
     this.unreadNotificationsCount = 0,
     this.streakShields = 1,
     this.streakStatus = StreakStatus.EXTINGUISHED,
+    this.flameTier = FlameTier.NONE,
+    this.bestStreakDays = 0,
+    this.shieldShards = 0,
+    this.shieldShardsTarget = 3,
+    this.rescueStreakDays = 0,
+    this.rescueLessonCompleted = false,
+    this.rescueQuizPassed = false,
+    this.restDayOfWeek,
   });
 
   factory HomeBootstrap.fromJson(Map<String, dynamic> json) {
@@ -358,6 +374,20 @@ class HomeBootstrap {
                     as int? ??
                 0,
       ),
+      flameTier: parseFlameTier(
+        json['flameTier'] as String?,
+        fallbackStreakDays:
+            (json['progressSummary'] as Map<String, dynamic>?)?['streakDays']
+                    as int? ??
+                0,
+      ),
+      bestStreakDays: (json['bestStreakDays'] as num?)?.toInt() ?? 0,
+      shieldShards: (json['shieldShards'] as num?)?.toInt() ?? 0,
+      shieldShardsTarget: (json['shieldShardsTarget'] as num?)?.toInt() ?? 3,
+      rescueStreakDays: (json['rescueStreakDays'] as num?)?.toInt() ?? 0,
+      rescueLessonCompleted: json['rescueLessonCompleted'] as bool? ?? false,
+      rescueQuizPassed: json['rescueQuizPassed'] as bool? ?? false,
+      restDayOfWeek: json['restDayOfWeek'] as String?,
     );
   }
 
@@ -376,5 +406,13 @@ class HomeBootstrap {
         'unreadNotificationsCount': unreadNotificationsCount,
         'streakShields': streakShields,
         'streakStatus': streakStatus.name,
+        'flameTier': flameTier.name,
+        'bestStreakDays': bestStreakDays,
+        'shieldShards': shieldShards,
+        'shieldShardsTarget': shieldShardsTarget,
+        'rescueStreakDays': rescueStreakDays,
+        'rescueLessonCompleted': rescueLessonCompleted,
+        'rescueQuizPassed': rescueQuizPassed,
+        if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
       };
 }
