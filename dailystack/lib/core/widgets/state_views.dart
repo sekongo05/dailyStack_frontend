@@ -325,3 +325,66 @@ class ExercisesSkeletonView extends StatelessWidget {
     );
   }
 }
+
+/// Squelette structuré pour l'écran Progrès.
+class ProgressSkeletonView extends StatelessWidget {
+  const ProgressSkeletonView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        112,
+      ),
+      children: const [
+        Row(
+          children: [
+            Expanded(child: SkeletonBox(height: 92, radius: AppRadius.lg)),
+            SizedBox(width: AppSpacing.sm + 2),
+            Expanded(child: SkeletonBox(height: 92, radius: AppRadius.lg)),
+          ],
+        ),
+        SizedBox(height: AppSpacing.sm + 2),
+        Row(
+          children: [
+            Expanded(child: SkeletonBox(height: 92, radius: AppRadius.lg)),
+            SizedBox(width: AppSpacing.sm + 2),
+            Expanded(child: SkeletonBox(height: 92, radius: AppRadius.lg)),
+          ],
+        ),
+        SizedBox(height: AppSpacing.lg),
+        SkeletonBox(width: 150, height: 18),
+        SizedBox(height: AppSpacing.sm),
+        SkeletonBox(height: 112, radius: AppRadius.lg),
+        SizedBox(height: AppSpacing.sm + 2),
+        SkeletonBox(height: 76, radius: AppRadius.lg),
+        SizedBox(height: AppSpacing.sm + 2),
+        SkeletonBox(height: 76, radius: AppRadius.lg),
+      ],
+    );
+  }
+}
+
+/// Squelette structuré générique pour les listes (Profil, Révisions).
+class ListSkeletonView extends StatelessWidget {
+  final int itemCount;
+  const ListSkeletonView({super.key, this.itemCount = 5});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        112,
+      ),
+      itemCount: itemCount,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm + 2),
+      itemBuilder: (_, _) => const SkeletonBox(height: 82, radius: AppRadius.lg),
+    );
+  }
+}

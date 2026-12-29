@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/network/api_response.dart';
 import '../../../core/notifications/web_notification_helper.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/storage/local_database.dart';
@@ -159,7 +160,7 @@ class HomeBootstrapNotifier extends StateNotifier<HomeBootstrapState> {
         state = state.copyWith(
           isInitialLoading: false,
           isRefreshing: false,
-          error: fallbackErr.toString(),
+          error: userFriendlyError(fallbackErr),
         );
       }
     }
@@ -885,7 +886,7 @@ class _SyncingPill extends StatelessWidget {
           Text(
             'Synchronisation…',
             style: context.text.labelSmall?.copyWith(
-              fontSize: 10.5,
+              fontSize: 11,
               color: AppColors.brand,
             ),
           ),
@@ -1161,9 +1162,9 @@ class _TodayLessonHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final isInProgress = lesson.status == LessonProgressStatus.IN_PROGRESS;
     final isCompleted = lesson.status == LessonProgressStatus.COMPLETED;
-    final accentColor = AppColors.backend;
     final progressPercent =
         (lesson.scrollOffsetRatio.clamp(0.0, 1.0) * 100).round();
 
@@ -1184,23 +1185,11 @@ class _TodayLessonHero extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        color: context.tokens.surface,
+        color: tokens.brand,
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.35),
-          width: 1.1,
+          color: tokens.brandDark.withValues(alpha: 0.25),
+          width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: 0.08),
-            blurRadius: 28,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -1239,14 +1228,14 @@ class _TodayLessonHero extends StatelessWidget {
                     Text(
                       subtitleMeta,
                       style: context.text.labelMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
+                        color: tokens.onBrand.withValues(alpha: 0.85),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       lesson.title,
                       style: context.text.headlineSmall?.copyWith(
-                        color: Colors.white,
+                        color: tokens.onBrand,
                       ),
                     ),
                     if (isInProgress) ...[
@@ -1256,9 +1245,9 @@ class _TodayLessonHero extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: lesson.scrollOffsetRatio.clamp(0.0, 1.0),
                           minHeight: 6,
-                          color: Colors.white,
+                          color: tokens.onBrand,
                           backgroundColor:
-                              Colors.white.withValues(alpha: 0.25),
+                              tokens.onBrand.withValues(alpha: 0.25),
                         ),
                       ),
                     ],
@@ -1272,8 +1261,9 @@ class _TodayLessonHero extends StatelessWidget {
                         flex: 3,
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: accentColor,
-                            foregroundColor: Colors.white,
+                            backgroundColor: tokens.onBrand,
+                            foregroundColor: tokens.brand,
+                            elevation: 0,
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.md,
                             ),
@@ -1291,9 +1281,9 @@ class _TodayLessonHero extends StatelessWidget {
                         flex: 2,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
+                            foregroundColor: tokens.onBrand,
                             side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.35),
+                              color: tokens.onBrand.withValues(alpha: 0.45),
                             ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.sm,
@@ -1310,10 +1300,19 @@ class _TodayLessonHero extends StatelessWidget {
                     ],
                   )
                 else
-                  PrimaryButton(
-                    label: ctaLabel,
-                    icon: ctaIcon,
-                    onPressed: onOpen,
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: tokens.onBrand,
+                        foregroundColor: tokens.brand,
+                        elevation: 0,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      onPressed: onOpen,
+                      icon: Icon(ctaIcon, size: 18),
+                      label: Text(ctaLabel),
+                    ),
                   ),
               ],
             ),

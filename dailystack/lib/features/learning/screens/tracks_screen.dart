@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/storage/local_database.dart';
 import '../../../core/theme/app_theme.dart';
@@ -159,7 +160,7 @@ class TracksNotifier extends StateNotifier<TracksState> {
       if (foundCache) {
         state = state.copyWith(isLoading: false);
       } else {
-        state = state.copyWith(isLoading: false, error: e.toString());
+        state = state.copyWith(isLoading: false, error: userFriendlyError(e));
       }
     }
   }
@@ -1254,7 +1255,7 @@ class _LessonCircleRow extends StatelessWidget {
                       child: Text(
                         topBadgeText,
                         style: context.text.labelSmall?.copyWith(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.4,
                           color: isActive
@@ -1310,7 +1311,9 @@ class _LessonCircleRow extends StatelessWidget {
                           ),
                         BoxShadow(
                           color: Colors.black.withValues(
-                            alpha: isLocked ? 0.05 : 0.12,
+                            alpha: isLocked
+                                ? 0.03
+                                : tokens.cardShadowAlpha.clamp(0.04, 0.12),
                           ),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
@@ -1355,7 +1358,7 @@ class _LessonCircleRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: context.text.labelSmall?.copyWith(
-                          fontSize: 10.5,
+                          fontSize: 11,
                           color: isActive
                               ? tokens.brandBright
                               : isDone

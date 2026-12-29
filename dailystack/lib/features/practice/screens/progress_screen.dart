@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/storage/local_database.dart';
 import '../../../core/theme/app_theme.dart';
@@ -104,7 +105,7 @@ class ProgressSummaryNotifier extends StateNotifier<ProgressSummaryState> {
       if (state.summary != null) {
         state = state.copyWith(isLoading: false);
       } else {
-        state = state.copyWith(isLoading: false, error: e.toString());
+        state = state.copyWith(isLoading: false, error: userFriendlyError(e));
       }
     }
   }
@@ -135,9 +136,7 @@ class ProgressScreen extends ConsumerWidget {
           ),
           Expanded(
             child: progState.isLoading && summary == null
-                ? const AppLoadingView(
-                    message: 'Calcul de votre progression...',
-                  )
+                ? const ProgressSkeletonView()
                 : summary == null
                     ? AppErrorView(
                         message: progState.error ?? 'Progression indisponible.',
@@ -154,7 +153,7 @@ class ProgressScreen extends ConsumerWidget {
                             AppSpacing.md,
                             AppSpacing.sm,
                             AppSpacing.md,
-                            AppSpacing.xl,
+                            112,
                           ),
                           children: [
                             Row(
