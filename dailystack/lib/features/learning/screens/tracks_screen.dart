@@ -173,6 +173,18 @@ final tracksNotifierProvider =
   ),
 );
 
+enum _StepNodeKind { standard, milestone, boss }
+
+_StepNodeKind _stepNodeKindFor(int indexInChapter, int totalInChapter) {
+  if (totalInChapter > 0 && indexInChapter == totalInChapter - 1) {
+    return _StepNodeKind.boss;
+  }
+  if (indexInChapter == 9 || indexInChapter == 19) {
+    return _StepNodeKind.milestone;
+  }
+  return _StepNodeKind.standard;
+}
+
 sealed class _RoadmapItem {
   const _RoadmapItem();
 }
@@ -181,11 +193,13 @@ class _ChapterHeaderItem extends _RoadmapItem {
   final Track track;
   final bool isLocked;
   final bool isDone;
+  final bool isCollapsed;
 
   const _ChapterHeaderItem({
     required this.track,
     required this.isLocked,
     required this.isDone,
+    required this.isCollapsed,
   });
 }
 
@@ -209,8 +223,46 @@ class _LessonCircleItem extends _RoadmapItem {
   });
 }
 
-class TracksScreen extends ConsumerWidget {
+class TracksScreen extends ConsumerStatefulWidget {
   const TracksScreen({super.key});
+
+  @override
+  ConsumerState<TracksScreen> createState() => _TracksScreenState();
+}
+
+class _TracksScreenState extends ConsumerState<TracksScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final Set<int> _collapsedLevels = <int>{};
+  bool _showJumpToActive = false;
+  double? _lastActiveOffset;
+
+  static const double _globalBannerApproxHeight = 148.0;
+  static const double _chapterHeaderApproxHeight = 172.0;
+  static const double _standardRowHeight = 112.0;
+  static const double _activeRowHeight = 134.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final target = _lastActiveOffset;
+    if (target == null || !_scrollController.hasClients) return;
+    final shouldShow = (_scrollController.offset - target).abs() > 280;
+    if (shouldShow != _showJumpToActive) {
+      setState(() => _showJumpToActive = shouldShow);
+    }
+  }
 
   DailyLessonSummary? _findActiveLesson(List<Track> tracks) {
     for (final t in tracks) {
@@ -226,6 +278,18 @@ class TracksScreen extends ConsumerWidget {
     return null;
   }
 
+  Track? _findActiveTrack(List<Track> tracks) {
+    for (final t in tracks) {
+      final hasOpen = t.lessons.any(
+        (l) =>
+            l.status == LessonProgressStatus.IN_PROGRESS ||
+            l.status == LessonProgressStatus.AVAILABLE,
+      );
+      if (hasOpen) return t;
+    }
+    return tracks.isNotEmpty ? tracks.last : null;
+  }
+
   List<_RoadmapItem> _flattenRoadmap(List<Track> tracks) {
     final items = <_RoadmapItem>[];
     for (final track in tracks) {
@@ -233,35 +297,77 @@ class TracksScreen extends ConsumerWidget {
           track.lessons.every((l) => l.status == LessonProgressStatus.LOCKED);
       final isChapterDone = track.totalLessons > 0 &&
           track.completedLessons >= track.totalLessons;
+      final isCollapsed = _collapsedLevels.contains(track.level);
 
       items.add(
         _ChapterHeaderItem(
           track: track,
           isLocked: isChapterLocked,
           isDone: isChapterDone,
+          isCollapsed: isCollapsed,
         ),
       );
 
-      for (var i = 0; i < track.lessons.length; i++) {
-        items.add(
-          _LessonCircleItem(
-            lesson: track.lessons[i],
-            indexInChapter: i,
-            totalInChapter: track.lessons.length,
-            chapterLevel: track.level,
-            isChapterLocked: isChapterLocked,
-            previousLesson: i > 0 ? track.lessons[i - 1] : null,
-            nextLesson:
-                i < track.lessons.length - 1 ? track.lessons[i + 1] : null,
-          ),
-        );
+      if (!isCollapsed) {
+        for (var i = 0; i < track.lessons.length; i++) {
+          items.add(
+            _LessonCircleItem(
+              lesson: track.lessons[i],
+              indexInChapter: i,
+              totalInChapter: track.lessons.length,
+              chapterLevel: track.level,
+              isChapterLocked: isChapterLocked,
+              previousLesson: i > 0 ? track.lessons[i - 1] : null,
+              nextLesson:
+                  i < track.lessons.length - 1 ? track.lessons[i + 1] : null,
+            ),
+          );
+        }
       }
     }
     return items;
   }
 
+  ({Map<int, double> chapterOffsets, double? activeOffset}) _computeOffsets(
+    List<_RoadmapItem> items,
+    int? activeLessonId,
+  ) {
+    final chapterOffsets = <int, double>{};
+    double? activeOffset;
+    double y = _globalBannerApproxHeight;
+
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
+      if (item is _ChapterHeaderItem) {
+        final topSpacing = i == 0 ? 0.0 : AppSpacing.lg;
+        chapterOffsets[item.track.level] = math.max(0.0, y + topSpacing - 12);
+        y += topSpacing + _chapterHeaderApproxHeight + AppSpacing.md;
+      } else if (item is _LessonCircleItem) {
+        final isActive =
+            item.lesson.status == LessonProgressStatus.IN_PROGRESS ||
+                item.lesson.status == LessonProgressStatus.AVAILABLE;
+        if (activeLessonId != null && item.lesson.id == activeLessonId) {
+          activeOffset = math.max(0.0, y - 160);
+        }
+        y += isActive ? _activeRowHeight : _standardRowHeight;
+      }
+    }
+    return (chapterOffsets: chapterOffsets, activeOffset: activeOffset);
+  }
+
+  Future<void> _scrollToOffset(double target) async {
+    if (!_scrollController.hasClients) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final clamped = target.clamp(0.0, maxScroll);
+    await _scrollController.animateTo(
+      clamped,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final tracksState = ref.watch(tracksNotifierProvider);
     final notifier = ref.read(tracksNotifierProvider.notifier);
 
@@ -275,110 +381,299 @@ class TracksScreen extends ConsumerWidget {
     final completedLessons =
         backendTracks.fold<int>(0, (sum, t) => sum + t.completedLessons);
     final activeLesson = _findActiveLesson(backendTracks);
+    final activeTrack = _findActiveTrack(backendTracks);
     final roadmapItems = _flattenRoadmap(backendTracks);
+    final offsets = _computeOffsets(roadmapItems, activeLesson?.id);
+    _lastActiveOffset = offsets.activeOffset;
 
     Future<void> openLesson(int lessonId) async {
       await context.push('/lessons/$lessonId');
       await notifier.loadTracks();
     }
 
+    Future<void> openQuiz(int lessonId) async {
+      await context.push('/lessons/$lessonId/exercises');
+      await notifier.loadTracks();
+    }
+
+    void toggleCollapse(int level) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        if (_collapsedLevels.contains(level)) {
+          _collapsedLevels.remove(level);
+        } else {
+          _collapsedLevels.add(level);
+        }
+      });
+    }
+
+    void showQuickPreview(_LessonCircleItem item) {
+      HapticFeedback.selectionClick();
+      _showLessonQuickPreviewSheet(
+        context,
+        item: item,
+        onOpenLesson: () => openLesson(item.lesson.id),
+        onOpenQuiz: () => openQuiz(item.lesson.id),
+      );
+    }
+
     return Scaffold(
-      body: Column(
+      body: Stack(
         children: [
-          const ScreenHeader(
-            title: 'Apprendre',
-            subtitle: 'Programme complet Java & Spring Boot',
-          ),
-          Expanded(
-            child: tracksState.isLoading && tracksState.tracks.isEmpty
-                ? const AppLoadingView(message: 'Chargement du programme...')
-                : tracksState.error != null && tracksState.tracks.isEmpty
-                    ? AppErrorView(
-                        message: tracksState.error!,
-                        onRetry: notifier.loadTracks,
+          Column(
+            children: [
+              const ScreenHeader(
+                title: 'Apprendre',
+                subtitle: 'Programme complet Java & Spring Boot',
+              ),
+              Expanded(
+                child: tracksState.isLoading && tracksState.tracks.isEmpty
+                    ? const AppLoadingView(
+                        message: 'Chargement du programme...',
                       )
-                    : backendTracks.isEmpty
-                        ? AppEmptyView(
-                            title: 'Aucun chapitre disponible',
-                            subtitle:
-                                'Impossible de charger le programme pour le moment.',
-                            icon: Icons.auto_stories_outlined,
-                            onAction: notifier.loadTracks,
-                            actionLabel: 'Actualiser',
+                    : tracksState.error != null && tracksState.tracks.isEmpty
+                        ? AppErrorView(
+                            message: tracksState.error!,
+                            onRetry: notifier.loadTracks,
                           )
-                        : RefreshIndicator(
-                            onRefresh: notifier.loadTracks,
-                            child: CustomScrollView(
-                              slivers: [
-                                if (totalLessons > 0)
-                                  SliverPadding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      AppSpacing.md,
-                                      AppSpacing.xs,
-                                      AppSpacing.md,
-                                      AppSpacing.sm,
-                                    ),
-                                    sliver: SliverToBoxAdapter(
-                                      child: _GlobalCurriculumBanner(
-                                        completedLessons: completedLessons,
-                                        totalLessons: totalLessons,
-                                        activeLesson: activeLesson,
-                                        onResume: activeLesson != null
-                                            ? () => openLesson(activeLesson.id)
-                                            : null,
+                        : backendTracks.isEmpty
+                            ? AppEmptyView(
+                                title: 'Aucun chapitre disponible',
+                                subtitle:
+                                    'Impossible de charger le programme pour le moment.',
+                                icon: Icons.auto_stories_outlined,
+                                onAction: notifier.loadTracks,
+                                actionLabel: 'Actualiser',
+                              )
+                            : RefreshIndicator(
+                                onRefresh: notifier.loadTracks,
+                                child: CustomScrollView(
+                                  controller: _scrollController,
+                                  slivers: [
+                                    SliverPersistentHeader(
+                                      pinned: true,
+                                      delegate: _ChapterQuickNavDelegate(
+                                        tracks: backendTracks,
+                                        onSelectLevel: (level) {
+                                          HapticFeedback.selectionClick();
+                                          if (_collapsedLevels.contains(level)) {
+                                            setState(
+                                              () =>
+                                                  _collapsedLevels.remove(level),
+                                            );
+                                          }
+                                          final offset =
+                                              offsets.chapterOffsets[level];
+                                          if (offset != null) {
+                                            _scrollToOffset(offset);
+                                          }
+                                        },
                                       ),
                                     ),
-                                  ),
-                                SliverPadding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    AppSpacing.md,
-                                    AppSpacing.xs,
-                                    AppSpacing.md,
-                                    112,
-                                  ),
-                                  sliver: SliverList.builder(
-                                    itemCount: roadmapItems.length,
-                                    itemBuilder: (context, index) {
-                                      final item = roadmapItems[index];
-                                      return switch (item) {
-                                        _ChapterHeaderItem() => Padding(
-                                            padding: EdgeInsets.only(
-                                              top: index == 0
-                                                  ? 0
-                                                  : AppSpacing.lg,
-                                              bottom: AppSpacing.md,
-                                            ),
-                                            child: _ChapterRectangleBanner(
-                                              track: item.track,
-                                              isLocked: item.isLocked,
-                                              isDone: item.isDone,
-                                              onLockedTap: () =>
-                                                  _showLockedChapterMessage(
-                                                context,
-                                                item.track.level,
+                                    if (totalLessons > 0)
+                                      SliverPadding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          AppSpacing.md,
+                                          AppSpacing.sm,
+                                          AppSpacing.md,
+                                          AppSpacing.sm,
+                                        ),
+                                        sliver: SliverToBoxAdapter(
+                                          child: _GlobalCurriculumBanner(
+                                            completedLessons: completedLessons,
+                                            totalLessons: totalLessons,
+                                            activeTrack: activeTrack,
+                                            activeLesson: activeLesson,
+                                            onResume: activeLesson != null
+                                                ? () =>
+                                                    openLesson(activeLesson.id)
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                    SliverPadding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        AppSpacing.md,
+                                        AppSpacing.xs,
+                                        AppSpacing.md,
+                                        124,
+                                      ),
+                                      sliver: SliverList.builder(
+                                        itemCount: roadmapItems.length,
+                                        itemBuilder: (context, index) {
+                                          final item = roadmapItems[index];
+                                          return switch (item) {
+                                            _ChapterHeaderItem() => Padding(
+                                                padding: EdgeInsets.only(
+                                                  top: index == 0
+                                                      ? 0
+                                                      : AppSpacing.lg,
+                                                  bottom: item.isCollapsed
+                                                      ? 0
+                                                      : AppSpacing.md,
+                                                ),
+                                                child: _ChapterRectangleBanner(
+                                                  track: item.track,
+                                                  isLocked: item.isLocked,
+                                                  isDone: item.isDone,
+                                                  isCollapsed: item.isCollapsed,
+                                                  onToggleCollapse: () =>
+                                                      toggleCollapse(
+                                                    item.track.level,
+                                                  ),
+                                                  onLockedTap: () =>
+                                                      _showLockedChapterMessage(
+                                                    context,
+                                                    item.track.level,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                          ),
-                                        _LessonCircleItem() => _LessonCircleRow(
-                                            item: item,
-                                            onOpenLesson: openLesson,
-                                            onLockedTap: () =>
-                                                _showLockedLessonMessage(
-                                              context,
-                                              isChapterLocked:
-                                                  item.isChapterLocked,
-                                              chapterLevel: item.chapterLevel,
-                                            ),
-                                          ),
-                                      };
-                                    },
-                                  ),
+                                            _LessonCircleItem() =>
+                                              _LessonCircleRow(
+                                                item: item,
+                                                onTapUnlocked: () =>
+                                                    showQuickPreview(item),
+                                                onLockedTap: () =>
+                                                    _showLockedLessonMessage(
+                                                  context,
+                                                  isChapterLocked:
+                                                      item.isChapterLocked,
+                                                  chapterLevel:
+                                                      item.chapterLevel,
+                                                ),
+                                              ),
+                                          };
+                                        },
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
+                              ),
+              ),
+            ],
           ),
+          if (_showJumpToActive && offsets.activeOffset != null)
+            Positioned(
+              right: AppSpacing.md,
+              bottom: 92,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: context.tokens.brand,
+                  foregroundColor: context.tokens.onBrand,
+                  elevation: 3,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                ),
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  _scrollToOffset(offsets.activeOffset!);
+                },
+                icon: const Icon(Icons.my_location_rounded, size: 17),
+                label: const Text('Ma position'),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+
+  void _showLessonQuickPreviewSheet(
+    BuildContext context, {
+    required _LessonCircleItem item,
+    required VoidCallback onOpenLesson,
+    required VoidCallback onOpenQuiz,
+  }) {
+    final lesson = item.lesson;
+    final tokens = context.tokens;
+    final stepNum = (item.indexInChapter + 1).toString().padLeft(2, '0');
+    final isDone = lesson.status == LessonProgressStatus.COMPLETED;
+    final isInProgress = lesson.status == LessonProgressStatus.IN_PROGRESS;
+    final progressPct = (lesson.scrollOffsetRatio.clamp(0.0, 1.0) * 100).round();
+    final kind = _stepNodeKindFor(item.indexInChapter, item.totalInChapter);
+
+    final String statusLabel = isDone
+        ? 'Validé'
+        : isInProgress
+            ? 'En cours · $progressPct %'
+            : 'À commencer';
+    final Color statusColor = isDone ? tokens.success : tokens.brandBright;
+
+    final String kindLabel = switch (kind) {
+      _StepNodeKind.boss => 'Boss Chapitre ${item.chapterLevel} · $stepNum/${item.totalInChapter}',
+      _StepNodeKind.milestone => 'Jalon · Étape $stepNum/${item.totalInChapter}',
+      _StepNodeKind.standard => 'Chapitre ${item.chapterLevel} · Étape $stepNum/${item.totalInChapter}',
+    };
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  TagPill(label: kindLabel, color: tokens.brandBright),
+                  const Spacer(),
+                  TagPill(label: statusLabel, color: statusColor),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(lesson.title, style: ctx.text.titleLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Durée estimée : ${lesson.estimatedMinutes} min · Java & Spring Boot',
+                style: ctx.text.bodySmall?.copyWith(color: tokens.textMuted),
+              ),
+              if (isInProgress) ...[
+                const SizedBox(height: AppSpacing.md),
+                ProgressBar(
+                  value: lesson.scrollOffsetRatio.clamp(0.0, 1.0),
+                  color: tokens.brand,
+                  height: 6,
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(
+                label: isDone
+                    ? 'Relire la leçon'
+                    : isInProgress
+                        ? 'Continuer la leçon'
+                        : 'Lire la leçon',
+                icon: Icons.menu_book_rounded,
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  onOpenLesson();
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                  side: BorderSide(color: tokens.border),
+                  foregroundColor: tokens.textPrimary,
+                ),
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  onOpenQuiz();
+                },
+                icon: const Icon(Icons.quiz_outlined, size: 18),
+                label: const Text('Lancer directement le Quiz'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -411,24 +706,158 @@ class TracksScreen extends ConsumerWidget {
   }
 }
 
+class _ChapterQuickNavDelegate extends SliverPersistentHeaderDelegate {
+  final List<Track> tracks;
+  final void Function(int level) onSelectLevel;
+
+  _ChapterQuickNavDelegate({
+    required this.tracks,
+    required this.onSelectLevel,
+  });
+
+  @override
+  double get minExtent => 52;
+
+  @override
+  double get maxExtent => 52;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final tokens = context.tokens;
+    return Container(
+      height: 52,
+      decoration: BoxDecoration(
+        color: tokens.background,
+        border: Border(bottom: BorderSide(color: tokens.border)),
+      ),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 8,
+        ),
+        itemCount: tracks.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final track = tracks[index];
+          final isLocked = track.lessons.isNotEmpty &&
+              track.lessons
+                  .every((l) => l.status == LessonProgressStatus.LOCKED);
+          final isDone = track.totalLessons > 0 &&
+              track.completedLessons >= track.totalLessons;
+
+          final Color bgColor = isDone
+              ? tokens.success.withValues(alpha: 0.12)
+              : isLocked
+                  ? tokens.surfaceAlt
+                  : tokens.brandSoft;
+          final Color borderColor = isDone
+              ? tokens.success.withValues(alpha: 0.4)
+              : isLocked
+                  ? tokens.border
+                  : tokens.brand;
+          final Color textColor = isDone
+              ? tokens.success
+              : isLocked
+                  ? tokens.textMuted
+                  : tokens.brandBright;
+
+          return Material(
+            color: bgColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              side: BorderSide(color: borderColor),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              onTap: () => onSelectLevel(track.level),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLocked) ...[
+                      Icon(Icons.lock_rounded, size: 13, color: textColor),
+                      const SizedBox(width: 4),
+                    ] else if (isDone) ...[
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 13,
+                        color: textColor,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      'Ch. ${track.level}',
+                      style: context.text.labelMedium?.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _ChapterQuickNavDelegate oldDelegate) =>
+      oldDelegate.tracks != tracks;
+}
+
 class _GlobalCurriculumBanner extends StatelessWidget {
   final int completedLessons;
   final int totalLessons;
+  final Track? activeTrack;
   final DailyLessonSummary? activeLesson;
   final VoidCallback? onResume;
 
   const _GlobalCurriculumBanner({
     required this.completedLessons,
     required this.totalLessons,
+    this.activeTrack,
     this.activeLesson,
     this.onResume,
   });
+
+  static const _months = [
+    'janv.',
+    'févr.',
+    'mars',
+    'avr.',
+    'mai',
+    'juin',
+    'juil.',
+    'août',
+    'sept.',
+    'oct.',
+    'nov.',
+    'déc.',
+  ];
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final ratio = totalLessons > 0 ? completedLessons / totalLessons : 0.0;
     final percent = (ratio * 100).round();
+
+    String? etaLabel;
+    if (activeTrack != null &&
+        activeTrack!.totalLessons > activeTrack!.completedLessons) {
+      final remaining =
+          activeTrack!.totalLessons - activeTrack!.completedLessons;
+      final eta = DateTime.now().add(Duration(days: remaining));
+      etaLabel =
+          'Encore $remaining cours dans Ch. ${activeTrack!.level} · Fin estimée le ${eta.day} ${_months[eta.month - 1]}';
+    }
 
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -474,23 +903,36 @@ class _GlobalCurriculumBanner extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm + 4),
           ProgressBar(value: ratio, color: tokens.brand, height: 6),
+          if (etaLabel != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              etaLabel,
+              style: context.text.labelSmall?.copyWith(
+                color: tokens.textMuted,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// Bannière rectangulaire d'un chapitre (débloqué, validé ou cadenassé).
+/// Bannière rectangulaire d'un chapitre (débloqué, validé ou cadenassé), repliable.
 class _ChapterRectangleBanner extends StatelessWidget {
   final Track track;
   final bool isLocked;
   final bool isDone;
+  final bool isCollapsed;
+  final VoidCallback onToggleCollapse;
   final VoidCallback onLockedTap;
 
   const _ChapterRectangleBanner({
     required this.track,
     required this.isLocked,
     required this.isDone,
+    required this.isCollapsed,
+    required this.onToggleCollapse,
     required this.onLockedTap,
   });
 
@@ -520,7 +962,7 @@ class _ChapterRectangleBanner extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: isLocked ? onLockedTap : null,
+        onTap: isLocked ? onLockedTap : onToggleCollapse,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
@@ -603,6 +1045,18 @@ class _ChapterRectangleBanner extends StatelessWidget {
                         color: fgColor,
                       ),
                     ),
+                  const SizedBox(width: 6),
+                  InkResponse(
+                    onTap: onToggleCollapse,
+                    radius: 18,
+                    child: Icon(
+                      isCollapsed
+                          ? Icons.expand_more_rounded
+                          : Icons.expand_less_rounded,
+                      size: 20,
+                      color: isLocked ? tokens.textMuted : fgColor,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm + 2),
@@ -646,15 +1100,15 @@ class _ChapterRectangleBanner extends StatelessWidget {
   }
 }
 
-/// Ligne de cours circulaire sur chemin sinueux fluide.
+/// Ligne de cours circulaire sur chemin sinueux fluide, avec Jalons, Boss et Anneau de progression.
 class _LessonCircleRow extends StatelessWidget {
   final _LessonCircleItem item;
-  final void Function(int lessonId) onOpenLesson;
+  final VoidCallback onTapUnlocked;
   final VoidCallback onLockedTap;
 
   const _LessonCircleRow({
     required this.item,
-    required this.onOpenLesson,
+    required this.onTapUnlocked,
     required this.onLockedTap,
   });
 
@@ -666,11 +1120,18 @@ class _LessonCircleRow extends StatelessWidget {
     final lesson = item.lesson;
     final isLocked = lesson.status == LessonProgressStatus.LOCKED;
     final isDone = lesson.status == LessonProgressStatus.COMPLETED;
-    final isActive = lesson.status == LessonProgressStatus.IN_PROGRESS ||
-        lesson.status == LessonProgressStatus.AVAILABLE;
+    final isInProgress = lesson.status == LessonProgressStatus.IN_PROGRESS;
+    final isActive =
+        isInProgress || lesson.status == LessonProgressStatus.AVAILABLE;
+    final kind = _stepNodeKindFor(item.indexInChapter, item.totalInChapter);
 
-    final double rowHeight = isActive ? 132.0 : 112.0;
-    final double circleSize = isActive ? 64.0 : 54.0;
+    final double rowHeight = isActive ? 134.0 : 112.0;
+    final double baseSize = switch (kind) {
+      _StepNodeKind.boss => 64.0,
+      _StepNodeKind.milestone => 60.0,
+      _StepNodeKind.standard => 54.0,
+    };
+    final double circleSize = isActive ? math.max(baseSize, 66.0) : baseSize;
     final double circleCenterY = isActive ? 54.0 : 38.0;
 
     return SizedBox(
@@ -690,6 +1151,13 @@ class _LessonCircleRow extends StatelessWidget {
           final double labelLeft = (currX - labelWidth / 2)
               .clamp(0.0, math.max(0.0, width - labelWidth));
 
+          final IconData unlockedIcon = switch (kind) {
+            _StepNodeKind.boss => Icons.emoji_events_rounded,
+            _StepNodeKind.milestone => Icons.flag_rounded,
+            _StepNodeKind.standard =>
+              isDone ? Icons.check_rounded : Icons.play_arrow_rounded,
+          };
+
           final (
             IconData icon,
             Color circleBg,
@@ -697,14 +1165,16 @@ class _LessonCircleRow extends StatelessWidget {
             Color iconColor,
           ) = isDone
               ? (
-                  Icons.check_rounded,
+                  kind == _StepNodeKind.standard
+                      ? Icons.check_rounded
+                      : unlockedIcon,
                   tokens.success,
                   tokens.success,
                   Colors.white,
                 )
               : isActive
                   ? (
-                      Icons.play_arrow_rounded,
+                      unlockedIcon,
                       tokens.brand,
                       tokens.brandBright,
                       tokens.onBrand,
@@ -712,18 +1182,36 @@ class _LessonCircleRow extends StatelessWidget {
                   : (
                       Icons.lock_rounded,
                       tokens.surfaceAlt,
-                      tokens.border,
+                      kind == _StepNodeKind.boss
+                          ? tokens.brand.withValues(alpha: 0.45)
+                          : tokens.border,
                       tokens.textMuted,
                     );
 
+          final String stepNum =
+              (item.indexInChapter + 1).toString().padLeft(2, '0');
           final String captionTitle = isLocked
-              ? 'Étape ${(item.indexInChapter + 1).toString().padLeft(2, '0')}'
+              ? switch (kind) {
+                  _StepNodeKind.boss => 'Boss Chapitre ${item.chapterLevel}',
+                  _StepNodeKind.milestone => 'Jalon $stepNum',
+                  _StepNodeKind.standard => 'Étape $stepNum',
+                }
               : lesson.title;
           final String captionSub = isLocked
               ? 'Verrouillé'
               : isDone
                   ? 'Validé · ${lesson.estimatedMinutes} min'
-                  : '${lesson.estimatedMinutes} min';
+                  : isInProgress
+                      ? '${(lesson.scrollOffsetRatio.clamp(0.0, 1.0) * 100).round()}% · ${lesson.estimatedMinutes} min'
+                      : '${lesson.estimatedMinutes} min';
+
+          final String? topBadgeText = isActive
+              ? (isInProgress ? 'REPRENDRE' : 'COMMENCER')
+              : kind == _StepNodeKind.boss
+                  ? 'BOSS CH. ${item.chapterLevel}'
+                  : kind == _StepNodeKind.milestone
+                      ? 'JALON $stepNum'
+                      : null;
 
           return Stack(
             clipBehavior: Clip.none,
@@ -745,11 +1233,11 @@ class _LessonCircleRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (isActive)
+              if (topBadgeText != null)
                 Positioned(
-                  left: (currX - 58).clamp(0.0, math.max(0.0, width - 116)),
+                  left: (currX - 62).clamp(0.0, math.max(0.0, width - 124)),
                   top: 0,
-                  width: 116,
+                  width: 124,
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -757,21 +1245,37 @@ class _LessonCircleRow extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: tokens.brandSoft,
+                        color: isActive ? tokens.brandSoft : tokens.surface,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        border: Border.all(color: tokens.brand),
+                        border: Border.all(
+                          color: isActive ? tokens.brand : tokens.border,
+                        ),
                       ),
                       child: Text(
-                        lesson.status == LessonProgressStatus.IN_PROGRESS
-                            ? 'REPRENDRE'
-                            : 'COMMENCER',
+                        topBadgeText,
                         style: context.text.labelSmall?.copyWith(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.4,
-                          color: tokens.brandBright,
+                          color: isActive
+                              ? tokens.brandBright
+                              : tokens.textMuted,
                         ),
                       ),
+                    ),
+                  ),
+                ),
+              if (isInProgress)
+                Positioned(
+                  left: currX - (circleSize + 12) / 2,
+                  top: circleCenterY - (circleSize + 12) / 2,
+                  width: circleSize + 12,
+                  height: circleSize + 12,
+                  child: CustomPaint(
+                    painter: _ActiveProgressRingPainter(
+                      progress: lesson.scrollOffsetRatio.clamp(0.05, 1.0),
+                      trackColor: tokens.brandSoft,
+                      activeColor: tokens.brandBright,
                     ),
                   ),
                 ),
@@ -779,12 +1283,7 @@ class _LessonCircleRow extends StatelessWidget {
                 left: currX - circleSize / 2,
                 top: circleCenterY - circleSize / 2,
                 child: GestureDetector(
-                  onTap: isLocked
-                      ? onLockedTap
-                      : () {
-                          HapticFeedback.selectionClick();
-                          onOpenLesson(lesson.id);
-                        },
+                  onTap: isLocked ? onLockedTap : onTapUnlocked,
                   child: Container(
                     width: circleSize,
                     height: circleSize,
@@ -792,21 +1291,21 @@ class _LessonCircleRow extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: circleBg,
                       border: Border.all(
-                        color: isActive
-                            ? tokens.surface
-                            : borderColor,
-                        width: isActive ? 3.0 : 1.8,
+                        color: isActive ? tokens.surface : borderColor,
+                        width: isActive
+                            ? 3.0
+                            : (kind == _StepNodeKind.boss ? 2.4 : 1.8),
                       ),
                       boxShadow: [
-                        if (isActive)
+                        if (isActive && !isInProgress)
                           BoxShadow(
-                            color: tokens.brand.withValues(alpha: 0.32),
+                            color: tokens.brand.withValues(alpha: 0.28),
                             blurRadius: 0,
                             spreadRadius: 3,
                           ),
                         BoxShadow(
                           color: Colors.black.withValues(
-                            alpha: isLocked ? 0.06 : 0.14,
+                            alpha: isLocked ? 0.05 : 0.12,
                           ),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
@@ -826,12 +1325,7 @@ class _LessonCircleRow extends StatelessWidget {
                 top: circleCenterY + circleSize / 2 + 6,
                 width: labelWidth,
                 child: GestureDetector(
-                  onTap: isLocked
-                      ? onLockedTap
-                      : () {
-                          HapticFeedback.selectionClick();
-                          onOpenLesson(lesson.id);
-                        },
+                  onTap: isLocked ? onLockedTap : onTapUnlocked,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -873,6 +1367,54 @@ class _LessonCircleRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ActiveProgressRingPainter extends CustomPainter {
+  final double progress;
+  final Color trackColor;
+  final Color activeColor;
+
+  const _ActiveProgressRingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.activeColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - 4) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..color = trackColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5,
+    );
+
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      math.pi * 2 * progress.clamp(0.0, 1.0),
+      false,
+      Paint()
+        ..color = activeColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ActiveProgressRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.activeColor != activeColor;
 }
 
 class _StepConnectorPainter extends CustomPainter {

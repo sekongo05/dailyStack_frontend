@@ -712,8 +712,65 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       );
     }
 
+    if (section.sectionType == SectionType.PRO_SCENARIO) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(AppRadius.md + 2),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: false,
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 4,
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            leading: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Scénario type · Aller plus loin',
+                    style: context.text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TagPill(label: 'OPTIONNEL', color: color),
+              ],
+            ),
+            subtitle: Text(
+              'Appuyez pour afficher un exemple concret (+45 s)',
+              style: context.text.bodySmall?.copyWith(
+                color: context.tokens.textMuted,
+              ),
+            ),
+            children: [fullBody],
+          ),
+        ),
+      );
+    }
+
     final isHighlightedCard = section.sectionType == SectionType.OBJECTIVES ||
-        section.sectionType == SectionType.PRO_SCENARIO ||
         section.sectionType == SectionType.SUMMARY;
 
     final header = Row(
