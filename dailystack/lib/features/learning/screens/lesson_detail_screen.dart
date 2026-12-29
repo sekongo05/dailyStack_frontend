@@ -8,6 +8,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/domain_badge.dart';
 import '../../../core/widgets/ide_code_block.dart';
+import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
 import '../../practice/models/practice_models.dart';
@@ -491,11 +492,12 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
               title: 'Anti-pattern à éviter',
               color: AppColors.error,
               icon: Icons.warning_amber_rounded,
-              child: MarkdownBody(
+              child: ResponsiveMarkdownBody(
                 data: segments[i].content,
                 selectable: true,
                 styleSheet: mdStyle,
                 builders: builders,
+                accentColor: domainAccent,
               ),
             )
           else if (segments[i].kind == 'best')
@@ -503,101 +505,21 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
               title: 'Bonne pratique recommandée',
               color: AppColors.success,
               icon: Icons.verified_rounded,
-              child: MarkdownBody(
+              child: ResponsiveMarkdownBody(
                 data: segments[i].content,
                 selectable: true,
                 styleSheet: mdStyle,
                 builders: builders,
+                accentColor: domainAccent,
               ),
             )
           else
-            _buildMarkdownBlockWithScrollableTables(
-              segments[i].content,
-              mdStyle,
-              builders,
-            ),
-        ],
-      ],
-    );
-  }
-
-  /// Découpe les tableaux Markdown pour les rendre scrollables horizontalement sur mobile.
-  Widget _buildMarkdownBlockWithScrollableTables(
-    String content,
-    MarkdownStyleSheet mdStyle,
-    Map<String, MarkdownElementBuilder> builders,
-  ) {
-    final lines = content.split('\n');
-    final parts = <({bool isTable, String text})>[];
-    final buffer = <String>[];
-    var inFence = false;
-    var inTable = false;
-
-    void flush() {
-      final text = buffer.join('\n').trim();
-      if (text.isNotEmpty) {
-        parts.add((isTable: inTable, text: text));
-      }
-      buffer.clear();
-    }
-
-    for (var i = 0; i < lines.length; i++) {
-      final line = lines[i];
-      final trimmed = line.trim();
-      if (trimmed.startsWith('```')) {
-        if (inTable) {
-          flush();
-          inTable = false;
-        }
-        inFence = !inFence;
-        buffer.add(line);
-        continue;
-      }
-
-      if (!inFence) {
-        final looksLikeTableLine = trimmed.startsWith('|') && trimmed.contains('|');
-        if (looksLikeTableLine && !inTable) {
-          flush();
-          inTable = true;
-        } else if (!looksLikeTableLine && inTable) {
-          flush();
-          inTable = false;
-        }
-      }
-      buffer.add(line);
-    }
-    flush();
-
-    if (parts.length <= 1 && (parts.isEmpty || !parts.first.isTable)) {
-      return MarkdownBody(
-        data: content,
-        selectable: true,
-        styleSheet: mdStyle,
-        builders: builders,
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < parts.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.sm),
-          if (parts[i].isTable)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: MarkdownBody(
-                data: parts[i].text,
-                selectable: true,
-                styleSheet: mdStyle,
-                builders: builders,
-              ),
-            )
-          else
-            MarkdownBody(
-              data: parts[i].text,
+            ResponsiveMarkdownBody(
+              data: segments[i].content,
               selectable: true,
               styleSheet: mdStyle,
               builders: builders,
+              accentColor: domainAccent,
             ),
         ],
       ],
