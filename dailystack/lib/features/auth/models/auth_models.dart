@@ -1,3 +1,5 @@
+import '../../practice/models/practice_models.dart';
+
 enum ThemePreference { LIGHT, DARK, SYSTEM }
 
 enum TextSizePreference { SMALL, MEDIUM, LARGE }
@@ -15,6 +17,9 @@ class UserPreferences {
   final bool notifyReviews;
   final bool notifyImportantNews;
   final int streakShields;
+  final int shieldShards;
+  final String? restDayOfWeek;
+  final String? restDayChangeAvailableOn;
 
   UserPreferences({
     required this.theme,
@@ -27,6 +32,9 @@ class UserPreferences {
     required this.notifyReviews,
     required this.notifyImportantNews,
     this.streakShields = 1,
+    this.shieldShards = 0,
+    this.restDayOfWeek,
+    this.restDayChangeAvailableOn,
   });
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -50,6 +58,9 @@ class UserPreferences {
       notifyReviews: json['notifyReviews'] as bool? ?? true,
       notifyImportantNews: json['notifyImportantNews'] as bool? ?? true,
       streakShields: json['streakShields'] as int? ?? 1,
+      shieldShards: json['shieldShards'] as int? ?? 0,
+      restDayOfWeek: json['restDayOfWeek'] as String?,
+      restDayChangeAvailableOn: json['restDayChangeAvailableOn'] as String?,
     );
   }
 
@@ -64,6 +75,10 @@ class UserPreferences {
         'notifyReviews': notifyReviews,
         'notifyImportantNews': notifyImportantNews,
         'streakShields': streakShields,
+        'shieldShards': shieldShards,
+        if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
+        if (restDayChangeAvailableOn != null)
+          'restDayChangeAvailableOn': restDayChangeAvailableOn,
       };
 }
 
@@ -74,6 +89,8 @@ class UserProfile {
   final String role;
   final int currentLevel;
   final int streakDays;
+  final int bestStreakDays;
+  final FlameTier flameTier;
   final int streakShields;
   final String? lastActiveDate;
   final UserPreferences? preferences;
@@ -85,6 +102,8 @@ class UserProfile {
     required this.role,
     required this.currentLevel,
     required this.streakDays,
+    this.bestStreakDays = 0,
+    this.flameTier = FlameTier.NONE,
     this.streakShields = 1,
     this.lastActiveDate,
     this.preferences,
@@ -101,6 +120,12 @@ class UserProfile {
       role: json['role'] as String,
       currentLevel: json['currentLevel'] as int? ?? 1,
       streakDays: json['streakDays'] as int? ?? 0,
+      bestStreakDays:
+          json['bestStreakDays'] as int? ?? (json['streakDays'] as int? ?? 0),
+      flameTier: parseFlameTier(
+        json['flameTier'] as String?,
+        fallbackStreakDays: json['streakDays'] as int? ?? 0,
+      ),
       streakShields:
           json['streakShields'] as int? ?? prefs?.streakShields ?? 1,
       lastActiveDate: json['lastActiveDate'] as String?,
@@ -115,6 +140,8 @@ class UserProfile {
         'role': role,
         'currentLevel': currentLevel,
         'streakDays': streakDays,
+        'bestStreakDays': bestStreakDays,
+        'flameTier': flameTier.name,
         'streakShields': streakShields,
         if (lastActiveDate != null) 'lastActiveDate': lastActiveDate,
         if (preferences != null) 'preferences': preferences!.toJson(),

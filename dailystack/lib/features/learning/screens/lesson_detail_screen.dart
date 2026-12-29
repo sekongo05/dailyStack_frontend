@@ -774,12 +774,6 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             DomainBadge(domainCode: lesson.domainCode),
-            if (lesson.curriculumCode != null &&
-                lesson.curriculumCode!.isNotEmpty)
-              TagPill(
-                label: lesson.curriculumCode!,
-                color: domainAccent,
-              ),
             TagPill(
               label: DailyLessonSummary.levelLabel(lesson.level),
               color: AppColors.brand,

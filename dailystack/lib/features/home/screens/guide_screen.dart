@@ -68,9 +68,9 @@ class GuideScreen extends StatelessWidget {
                     step: '04',
                     icon: LucideIcons.flame,
                     color: AppColors.streak,
-                    title: 'Flamme et boucliers de série',
+                    title: 'Flamme, Braise & Forge à Boucliers',
                     body:
-                        'Valider votre séance maintient votre flamme. Toutes les 7 leçons terminées, vous gagnez un bouclier (jusqu’à 3) qui protège votre série en cas d’imprévu.',
+                        'Votre flamme évolue selon votre régularité (Étincelle, Stable, Forge, Maître). En cas d’oubli sans bouclier, le mode Braise vous laisse 24h pour sauver votre série via un Défi Hotfix (leçon + quiz ≥ 80 %). Forgez des boucliers avec 3 éclats (quiz 100 %, révision espacée, palier 3 jours) et planifiez 1 jour de repos hebdomadaire dans votre Profil.',
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(
