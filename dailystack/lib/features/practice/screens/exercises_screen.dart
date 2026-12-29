@@ -325,7 +325,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(title: const Text('Défis pratiques')),
-        body: const AppLoadingView(message: 'Chargement des défis...'),
+        body: const ExercisesSkeletonView(),
       );
     }
 
@@ -376,7 +376,41 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       setState(() => _selectedOptionId = options[idx].id);
     }
 
-    return CallbackShortcuts(
+    final shouldConfirmExit =
+        !_sessionFinished && (_currentIndex > 0 || _result != null);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final transitionDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
+    return PopScope(
+      canPop: !shouldConfirmExit,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final confirmLeave = await showDialog<bool>(
+          context: context,
+          builder: (dialogCtx) => AlertDialog(
+            title: const Text('Quitter le quiz ?'),
+            content: const Text(
+              'Votre progression sur cette série ne sera pas enregistrée.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(false),
+                child: const Text('Continuer'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(true),
+                child: const Text('Quitter'),
+              ),
+            ],
+          ),
+        );
+        if (confirmLeave == true && context.mounted) {
+          context.pop();
+        }
+      },
+      child: CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.digit1): () =>
             selectOptionByIndex(0),
@@ -422,7 +456,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   if (i > 0) const SizedBox(width: 4),
                   Expanded(
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
+                      duration: transitionDuration,
                       height: 6,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -443,7 +477,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
+                    duration: transitionDuration,
                     child: KeyedSubtree(
                       key: ValueKey<int>(exercise.id),
                       child: Column(
@@ -618,6 +652,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         ],
       ),
         ),
+      ),
       ),
     );
   }

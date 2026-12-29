@@ -1084,7 +1084,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(title: const Text('Leçon')),
-        body: const AppLoadingView(message: 'Chargement de la leçon...'),
+        body: const LessonSkeletonView(),
       );
     }
 
@@ -1099,7 +1099,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                 'Terminez d’abord la leçon précédente pour débloquer ce cours.',
             icon: Icons.lock_rounded,
             actionLabel: 'Retour au parcours',
-            onAction: () => context.go('/tracks'),
+            onAction: () => context.go('/learning'),
           ),
         );
       }
@@ -1138,6 +1138,11 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Taille du texte',
+            icon: const Icon(Icons.text_fields_rounded),
+            onPressed: () => _showTextSizeSheet(context),
+          ),
+          IconButton(
             tooltip: 'Sommaire de la leçon',
             icon: const Icon(Icons.toc_rounded),
             onPressed: () => _showTableOfContents(context, true),
@@ -1152,6 +1157,67 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showTextSizeSheet(BuildContext context) {
+    final presets = <(String label, double factor)>[
+      ('Petit (90 %)', 0.9),
+      ('Normal (100 %)', 1.0),
+      ('Grand (115 %)', 1.15),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        return Consumer(
+          builder: (ctx, sheetRef, _) {
+            final current = sheetRef.watch(textScaleFactorProvider);
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Confort de lecture',
+                      style: ctx.text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    for (final preset in presets)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          (current - preset.$2).abs() < 0.02
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_off_rounded,
+                          color: (current - preset.$2).abs() < 0.02
+                              ? AppColors.brand
+                              : ctx.palette.textMuted,
+                        ),
+                        title: Text(preset.$1),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          sheetRef.read(textScaleFactorProvider.notifier).state =
+                              preset.$2;
+                          Navigator.of(sheetCtx).pop();
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1178,17 +1244,42 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (_, index) {
               final section = _sections[index];
+              final isCurrent = index == _currentCardIndex;
+              final isVisited = index < _currentCardIndex || _isCompleted;
               return ListTile(
+                tileColor: isCurrent
+                    ? AppColors.brand.withValues(alpha: 0.08)
+                    : null,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
                 leading: CircleAvatar(
                   radius: 14,
-                  backgroundColor: AppColors.brand.withValues(alpha: 0.12),
-                  child: Text(
-                    '${index + 1}',
-                    style: context.text.labelSmall
-                        ?.copyWith(color: AppColors.brand),
+                  backgroundColor: isCurrent
+                      ? AppColors.brand
+                      : isVisited
+                          ? AppColors.success.withValues(alpha: 0.14)
+                          : AppColors.brand.withValues(alpha: 0.10),
+                  child: isVisited && !isCurrent
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: AppColors.success,
+                        )
+                      : Text(
+                          '${index + 1}',
+                          style: context.text.labelSmall?.copyWith(
+                            color: isCurrent ? Colors.white : AppColors.brand,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                ),
+                title: Text(
+                  section.title,
+                  style: TextStyle(
+                    fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
-                title: Text(section.title),
                 onTap: () {
                   Navigator.of(sheetCtx).pop();
                   if (cardsMode) {
