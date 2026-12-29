@@ -1282,8 +1282,13 @@ class _LessonCircleRow extends StatelessWidget {
               Positioned(
                 left: currX - circleSize / 2,
                 top: circleCenterY - circleSize / 2,
-                child: GestureDetector(
-                  onTap: isLocked ? onLockedTap : onTapUnlocked,
+                child: Semantics(
+                  button: true,
+                  enabled: !isLocked,
+                  label:
+                      'Cours $stepNum : ${lesson.title}, ${isLocked ? "verrouillé" : (isDone ? "terminé" : (isInProgress ? "en cours" : "disponible"))}',
+                  child: GestureDetector(
+                    onTap: isLocked ? onLockedTap : onTapUnlocked,
                   child: Container(
                     width: circleSize,
                     height: circleSize,
@@ -1318,6 +1323,7 @@ class _LessonCircleRow extends StatelessWidget {
                       color: iconColor,
                     ),
                   ),
+                ),
                 ),
               ),
               Positioned(

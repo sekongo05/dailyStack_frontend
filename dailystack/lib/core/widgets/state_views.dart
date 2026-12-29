@@ -199,18 +199,23 @@ class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final box = Container(
+      width: widget.width,
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: context.palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+    );
+    if (disableAnimations) {
+      return box;
+    }
     return FadeTransition(
       opacity: Tween<double>(begin: 0.45, end: 0.95).animate(
         CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
       ),
-      child: Container(
-        width: widget.width,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: context.palette.surfaceAlt,
-          borderRadius: BorderRadius.circular(widget.radius),
-        ),
-      ),
+      child: box,
     );
   }
 }
@@ -246,6 +251,76 @@ class HomeSkeletonView extends StatelessWidget {
         SkeletonBox(height: 84, radius: AppRadius.lg),
         SizedBox(height: AppSpacing.sm),
         SkeletonBox(height: 84, radius: AppRadius.lg),
+      ],
+    );
+  }
+}
+
+/// Squelette structuré pour l'écran de lecture d'une leçon.
+class LessonSkeletonView extends StatelessWidget {
+  const LessonSkeletonView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: const [
+        SkeletonBox(width: 120, height: 22, radius: AppRadius.pill),
+        SizedBox(height: AppSpacing.md),
+        SkeletonBox(height: 28),
+        SizedBox(height: AppSpacing.xs + 2),
+        SkeletonBox(width: 220, height: 28),
+        SizedBox(height: AppSpacing.lg),
+        SkeletonBox(height: 15),
+        SizedBox(height: AppSpacing.sm),
+        SkeletonBox(height: 15),
+        SizedBox(height: AppSpacing.sm),
+        SkeletonBox(width: 260, height: 15),
+        SizedBox(height: AppSpacing.lg),
+        SkeletonBox(height: 140, radius: AppRadius.md),
+        SizedBox(height: AppSpacing.lg),
+        SkeletonBox(height: 15),
+        SizedBox(height: AppSpacing.sm),
+        SkeletonBox(width: 190, height: 15),
+      ],
+    );
+  }
+}
+
+/// Squelette structuré pour l'écran de quiz / exercices.
+class ExercisesSkeletonView extends StatelessWidget {
+  const ExercisesSkeletonView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: const [
+        Row(
+          children: [
+            Expanded(child: SkeletonBox(height: 6, radius: AppRadius.pill)),
+            SizedBox(width: 4),
+            Expanded(child: SkeletonBox(height: 6, radius: AppRadius.pill)),
+            SizedBox(width: 4),
+            Expanded(child: SkeletonBox(height: 6, radius: AppRadius.pill)),
+            SizedBox(width: 4),
+            Expanded(child: SkeletonBox(height: 6, radius: AppRadius.pill)),
+          ],
+        ),
+        SizedBox(height: AppSpacing.lg),
+        SkeletonBox(width: 110, height: 24, radius: AppRadius.pill),
+        SizedBox(height: AppSpacing.md),
+        SkeletonBox(height: 24),
+        SizedBox(height: AppSpacing.xs + 2),
+        SkeletonBox(width: 200, height: 24),
+        SizedBox(height: AppSpacing.xl),
+        SkeletonBox(height: 58, radius: AppRadius.md),
+        SizedBox(height: AppSpacing.sm),
+        SkeletonBox(height: 58, radius: AppRadius.md),
+        SizedBox(height: AppSpacing.sm),
+        SkeletonBox(height: 58, radius: AppRadius.md),
+        SizedBox(height: AppSpacing.sm),
+        SkeletonBox(height: 58, radius: AppRadius.md),
       ],
     );
   }

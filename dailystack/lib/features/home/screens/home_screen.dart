@@ -278,11 +278,7 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: AppSpacing.sm),
-                  const PwaInstallBanner(),
-                  const NotificationOptInCard(),
-                  _LevelMissionBanner(summary: bootstrap?.progressSummary),
                   if (bootstrap?.streakStatus == StreakStatus.EMBER) ...[
-                    const SizedBox(height: AppSpacing.md),
                     _HotfixRescueBanner(
                       rescueStreakDays: bootstrap!.rescueStreakDays,
                       lessonDone: bootstrap.rescueLessonCompleted,
@@ -296,8 +292,8 @@ class HomeScreen extends ConsumerWidget {
                         await _refreshAll(ref);
                       },
                     ),
+                    const SizedBox(height: AppSpacing.md),
                   ],
-                  const SizedBox(height: AppSpacing.md),
                   _TodayLessonHero(
                     lesson: lesson,
                     onOpen: () async {
@@ -316,6 +312,13 @@ class HomeScreen extends ConsumerWidget {
                       await _refreshAll(ref);
                     },
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  _LevelMissionBanner(summary: bootstrap?.progressSummary),
+                  if (bootstrap?.streakStatus != StreakStatus.EMBER) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    const NotificationOptInCard(),
+                    const PwaInstallBanner(),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
                   // V2 : Veille technologique masquée en V1 Java & Spring Boot
                   if (const bool.fromEnvironment('ENABLE_TECH_WATCH', defaultValue: false))
