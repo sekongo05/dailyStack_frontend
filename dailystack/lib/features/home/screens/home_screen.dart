@@ -860,18 +860,14 @@ class _TodayLessonHero extends StatelessWidget {
             : lesson.revisionDay
                 ? 'Révision du jour'
                 : 'Leçon du jour';
-    final codePrefix =
-        (lesson.curriculumCode != null && lesson.curriculumCode!.isNotEmpty)
-            ? '${lesson.curriculumCode} · '
-            : '';
     final subtitleMeta =
-        '$codePrefix${DailyLessonSummary.levelLabel(lesson.level)} · Java & Spring Boot';
+        '${DailyLessonSummary.levelLabel(lesson.level)} · Java & Spring Boot';
     final isCompact = MediaQuery.sizeOf(context).width < 400;
 
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        color: AppColors.darkSurface,
+        color: context.tokens.surface,
         border: Border.all(
           color: accentColor.withValues(alpha: 0.35),
           width: 1.1,
