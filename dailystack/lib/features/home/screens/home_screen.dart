@@ -838,6 +838,14 @@ class _Greeting extends ConsumerWidget {
                   restDayOfWeek: restDayOfWeek,
                 ),
               ),
+              const SizedBox(width: 6),
+              _FocusEnergyChip(
+                status: bootstrap?.livesStatus ?? const LivesStatus(),
+                onTap: () => _showFocusEnergySheet(
+                  context,
+                  bootstrap?.livesStatus ?? const LivesStatus(),
+                ),
+              ),
               IconButton(
                 tooltip: 'Comment ça marche',
                 onPressed: () => context.push('/guide'),
@@ -1028,6 +1036,132 @@ class _StreakShieldChip extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FocusEnergyChip extends StatelessWidget {
+  final LivesStatus status;
+  final VoidCallback onTap;
+
+  const _FocusEnergyChip({
+    required this.status,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = status.isEmpty
+        ? AppColors.error
+        : status.currentLives <= 2
+            ? AppColors.warning
+            : AppColors.brand;
+    return Semantics(
+      button: true,
+      label:
+          'Énergie Focus : ${status.currentLives} sur ${status.maxLives}',
+      child: Material(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.bolt_rounded, color: color, size: 17),
+                const SizedBox(width: 2),
+                Text(
+                  '${status.currentLives}/${status.maxLives}',
+                  style: context.text.labelLarge?.copyWith(color: color),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _showFocusEnergySheet(BuildContext context, LivesStatus status) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetCtx) {
+      final tokens = sheetCtx.tokens;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconTile(
+                    icon: Icons.bolt_rounded,
+                    color: status.isEmpty ? AppColors.error : tokens.brand,
+                    size: 42,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Énergie Focus : ${status.currentLives}/${status.maxLives}',
+                          style: sheetCtx.text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          status.isFull
+                              ? 'Charge maximale atteinte'
+                              : 'Prochaine unité (+1) dans ${status.formattedNextLife}',
+                          style: sheetCtx.text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Chaque mauvaise réponse en quiz de validation consomme 1 Énergie Focus. '
+                'Elle se recharge automatiquement (+1 toutes les 2h 24min, plein complet en 12h). '
+                'La lecture des cours débloqués reste toujours gratuite.',
+                style: sheetCtx.text.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Récupérations par révision aujourd\'hui : ${status.dailyRecoveriesUsed}/${status.dailyRecoveriesMax}',
+                style: sheetCtx.text.labelMedium?.copyWith(
+                  color: tokens.textMuted,
+                ),
+              ),
+              if (!status.isFull && status.canRecoverToday) ...[
+                const SizedBox(height: AppSpacing.md),
+                PrimaryButton(
+                  label: 'Réviser pour regagner +1 Énergie',
+                  icon: Icons.replay_rounded,
+                  onPressed: () {
+                    Navigator.of(sheetCtx).pop();
+                    context.push('/reviews');
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _HotfixRescueBanner extends StatelessWidget {

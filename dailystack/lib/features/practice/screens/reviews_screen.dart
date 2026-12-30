@@ -77,7 +77,9 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                 return SurfaceCard(
                   onTap: lessonId != null
                       ? () async {
-                          await context.push('/lessons/$lessonId/exercises');
+                          await context.push(
+                            '/lessons/$lessonId/exercises?recovery=true',
+                          );
                           _refresh();
                         }
                       : null,

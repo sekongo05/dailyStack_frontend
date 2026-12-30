@@ -311,6 +311,7 @@ class HomeBootstrap {
   final bool rescueLessonCompleted;
   final bool rescueQuizPassed;
   final String? restDayOfWeek;
+  final LivesStatus? livesStatus;
 
   HomeBootstrap({
     required this.todayLesson,
@@ -331,6 +332,7 @@ class HomeBootstrap {
     this.rescueLessonCompleted = false,
     this.rescueQuizPassed = false,
     this.restDayOfWeek,
+    this.livesStatus,
   });
 
   factory HomeBootstrap.fromJson(Map<String, dynamic> json) {
@@ -388,6 +390,9 @@ class HomeBootstrap {
       rescueLessonCompleted: json['rescueLessonCompleted'] as bool? ?? false,
       rescueQuizPassed: json['rescueQuizPassed'] as bool? ?? false,
       restDayOfWeek: json['restDayOfWeek'] as String?,
+      livesStatus: json['livesStatus'] != null
+          ? LivesStatus.fromJson(json['livesStatus'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -414,5 +419,6 @@ class HomeBootstrap {
         'rescueLessonCompleted': rescueLessonCompleted,
         'rescueQuizPassed': rescueQuizPassed,
         if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
+        if (livesStatus != null) 'livesStatus': livesStatus!.toJson(),
       };
 }
