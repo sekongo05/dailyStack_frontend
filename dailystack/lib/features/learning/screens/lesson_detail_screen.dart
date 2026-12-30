@@ -1233,15 +1233,26 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     }
 
     if (_error != null || _lesson == null) {
-      final isLockedError = (_error ?? '').toLowerCase().contains('verrouill');
+      final lowerErr = (_error ?? '').toLowerCase();
+      final isDailyGoalReached = lowerErr.contains('objectif du jour');
+      final isLockedError = isDailyGoalReached || lowerErr.contains('verrouill');
       if (isLockedError) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Cours verrouillé')),
+          appBar: AppBar(
+            title: Text(
+              isDailyGoalReached ? 'Objectif du jour atteint' : 'Cours verrouillé',
+            ),
+          ),
           body: AppEmptyView(
-            title: 'Cours verrouillé',
-            subtitle:
-                'Terminez d’abord la leçon précédente pour débloquer ce cours.',
-            icon: Icons.lock_rounded,
+            title: isDailyGoalReached
+                ? 'Objectif du jour atteint'
+                : 'Cours verrouillé',
+            subtitle: isDailyGoalReached
+                ? _error!
+                : 'Terminez d’abord la leçon précédente pour débloquer ce cours.',
+            icon: isDailyGoalReached
+                ? Icons.schedule_rounded
+                : Icons.lock_rounded,
             actionLabel: 'Retour au parcours',
             onAction: () => context.go('/learning'),
           ),

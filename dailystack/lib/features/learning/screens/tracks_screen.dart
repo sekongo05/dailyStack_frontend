@@ -541,6 +541,9 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                                       item.isChapterLocked,
                                                   chapterLevel:
                                                       item.chapterLevel,
+                                                  awaitingDailyUnlock:
+                                                      activeLesson == null &&
+                                                          completedLessons > 0,
                                                 ),
                                               ),
                                           };
@@ -696,11 +699,14 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
     BuildContext context, {
     required bool isChapterLocked,
     required int chapterLevel,
+    bool awaitingDailyUnlock = false,
   }) {
     HapticFeedback.selectionClick();
     final msg = isChapterLocked && chapterLevel > 1
         ? 'Chapitre $chapterLevel verrouillé. Terminez d’abord le chapitre ${chapterLevel - 1}.'
-        : 'Cours verrouillé. Validez le cours précédent pour débloquer celui-ci.';
+        : awaitingDailyUnlock
+            ? 'Objectif du jour déjà atteint ! La prochaine leçon se débloquera à l’heure de votre rappel quotidien.'
+            : 'Cours verrouillé. Validez le cours précédent pour débloquer celui-ci.';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(msg)));
