@@ -556,7 +556,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
           if (_showJumpToActive && offsets.activeOffset != null)
             Positioned(
               right: AppSpacing.md,
-              bottom: 92,
+              bottom: 92 + MediaQuery.paddingOf(context).bottom,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: context.tokens.brand,
