@@ -457,8 +457,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       appBar: AppBar(
         title: Text(
           _currentIndex >= _initialExerciseCount
-              ? 'Rattrapage (${_currentIndex - _initialExerciseCount + 1}/${_exercises.length - _initialExerciseCount})'
-              : 'Défi ${_currentIndex + 1} sur $_initialExerciseCount',
+              ? 'Rattrapage ${_currentIndex - _initialExerciseCount + 1}/${_exercises.length - _initialExerciseCount}'
+              : 'Défi ${_currentIndex + 1}/$_initialExerciseCount',
         ),
         actions: [
           if (_livesStatus != null)
@@ -518,6 +518,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Center(
                 child: ConstrainedBox(
@@ -1293,10 +1294,15 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                     ),
                   ],
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 200),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(top: AppSpacing.sm),
-                      child: Column(
+                    constraints: BoxConstraints(
+                      maxHeight: (MediaQuery.sizeOf(context).height * 0.32)
+                          .clamp(180.0, 280.0),
+                    ),
+                    child: Scrollbar(
+                      thumbVisibility: true,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (isOrdering &&
@@ -1350,6 +1356,7 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   PrimaryButton(

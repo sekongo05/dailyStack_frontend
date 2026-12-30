@@ -741,6 +741,40 @@ class _Greeting extends ConsumerWidget {
         ? 'Niveau ${user.currentLevel} · ${DailyLessonSummary.levelLabel(user.currentLevel)}'
         : null;
 
+    final isCompactHeader = MediaQuery.sizeOf(context).width < 520;
+    final streakChip = _StreakChip(
+      days: streakStatus == StreakStatus.EMBER ? rescueStreakDays : streakDays,
+      status: streakStatus,
+      flameTier: flameTier,
+      onTap: () => _showStreakStatusSheet(
+        context,
+        days: streakDays,
+        bestStreakDays: bestStreakDays,
+        status: streakStatus,
+        flameTier: flameTier,
+        rescueStreakDays: rescueStreakDays,
+      ),
+    );
+    final shieldChip = _StreakShieldChip(
+      shields: shields,
+      shards: shieldShards,
+      onTap: () => _showStreakShieldSheet(
+        context,
+        shields: shields,
+        shards: shieldShards,
+        shardsTarget: shieldShardsTarget,
+        usedRecently: shieldUsedRecently,
+        restDayOfWeek: restDayOfWeek,
+      ),
+    );
+    final energyChip = _FocusEnergyChip(
+      status: bootstrap?.livesStatus ?? const LivesStatus(),
+      onTap: () => _showFocusEnergySheet(
+        context,
+        bootstrap?.livesStatus ?? const LivesStatus(),
+      ),
+    );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -810,42 +844,13 @@ class _Greeting extends ConsumerWidget {
                   ],
                 ),
               ),
-              _StreakChip(
-                days: streakStatus == StreakStatus.EMBER
-                    ? rescueStreakDays
-                    : streakDays,
-                status: streakStatus,
-                flameTier: flameTier,
-                onTap: () => _showStreakStatusSheet(
-                  context,
-                  days: streakDays,
-                  bestStreakDays: bestStreakDays,
-                  status: streakStatus,
-                  flameTier: flameTier,
-                  rescueStreakDays: rescueStreakDays,
-                ),
-              ),
-              const SizedBox(width: 6),
-              _StreakShieldChip(
-                shields: shields,
-                shards: shieldShards,
-                onTap: () => _showStreakShieldSheet(
-                  context,
-                  shields: shields,
-                  shards: shieldShards,
-                  shardsTarget: shieldShardsTarget,
-                  usedRecently: shieldUsedRecently,
-                  restDayOfWeek: restDayOfWeek,
-                ),
-              ),
-              const SizedBox(width: 6),
-              _FocusEnergyChip(
-                status: bootstrap?.livesStatus ?? const LivesStatus(),
-                onTap: () => _showFocusEnergySheet(
-                  context,
-                  bootstrap?.livesStatus ?? const LivesStatus(),
-                ),
-              ),
+              if (!isCompactHeader) ...[
+                streakChip,
+                const SizedBox(width: 6),
+                shieldChip,
+                const SizedBox(width: 6),
+                energyChip,
+              ],
               IconButton(
                 tooltip: 'Comment ça marche',
                 onPressed: () => context.push('/guide'),
@@ -862,6 +867,22 @@ class _Greeting extends ConsumerWidget {
               ),
             ],
           ),
+          if (isCompactHeader) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  streakChip,
+                  shieldChip,
+                  energyChip,
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1272,9 +1293,9 @@ class _HotfixStepRow extends StatelessWidget {
           TextButton(
             onPressed: onTap,
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: const Size(0, 40),
+              tapTargetSize: MaterialTapTargetSize.padded,
             ),
             child: Text(actionLabel),
           ),

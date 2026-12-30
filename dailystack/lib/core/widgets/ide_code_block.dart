@@ -262,7 +262,7 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
                   child: Text(
                     langBadge,
                     style: GoogleFonts.jetBrainsMono(
-                      fontSize: 10.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
                       color: tokens.codeLangAccent,
@@ -275,30 +275,35 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(6),
                     onTap: () => _copyCode(cleanCode),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _copied
-                                ? Icons.check_rounded
-                                : Icons.copy_rounded,
-                            size: 14,
-                            color: _copied ? tokens.success : tokens.codeMuted,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            _copied ? 'Copié ✓' : 'Copier',
-                            style: context.text.labelSmall?.copyWith(
-                              color: _copied ? tokens.success : tokens.codeMuted,
-                              fontWeight: FontWeight.w600,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 38),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _copied
+                                  ? Icons.check_rounded
+                                  : Icons.copy_rounded,
+                              size: 14,
+                              color:
+                                  _copied ? tokens.success : tokens.codeMuted,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Text(
+                              _copied ? 'Copié ✓' : 'Copier',
+                              style: context.text.labelSmall?.copyWith(
+                                color:
+                                    _copied ? tokens.success : tokens.codeMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -306,13 +311,16 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
               ],
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: SelectableText.rich(
-              TextSpan(
-                style: monoStyle,
-                children: _highlightCode(cleanCode, monoStyle, tokens),
+          Scrollbar(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: SelectableText.rich(
+                TextSpan(
+                  style: monoStyle,
+                  children: _highlightCode(cleanCode, monoStyle, tokens),
+                ),
               ),
             ),
           ),

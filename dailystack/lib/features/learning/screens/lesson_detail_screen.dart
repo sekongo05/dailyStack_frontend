@@ -1007,66 +1007,64 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                 constraints: const BoxConstraints(maxWidth: 740),
                 child: Row(
                   children: [
-                    Flexible(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                          ),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(64, 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
                         ),
-                        onPressed: isFirst
-                            ? null
-                            : () => _pageController.previousPage(
-                                  duration: const Duration(milliseconds: 260),
-                                  curve: Curves.easeOutCubic,
-                                ),
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('← Précédent', maxLines: 1),
+                      ),
+                      onPressed: isFirst
+                          ? null
+                          : () => _pageController.previousPage(
+                                duration: const Duration(milliseconds: 260),
+                                curve: Curves.easeOutCubic,
+                              ),
+                      child: const Text('← Préc.'),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        '${safeIndex + 1} / ${_sections.length}',
+                        textAlign: TextAlign.center,
+                        style: context.text.labelLarge?.copyWith(
+                          color: context.palette.textMuted,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    const Spacer(),
                     if (!isLast)
-                      Flexible(
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: domainAccent,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                            ),
-                          ),
-                          onPressed: () => _pageController.nextPage(
-                            duration: const Duration(milliseconds: 260),
-                            curve: Curves.easeOutCubic,
-                          ),
-                          child: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text('Étape suivante →', maxLines: 1),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: domainAccent,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(124, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
                           ),
                         ),
+                        onPressed: () => _pageController.nextPage(
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                        ),
+                        child: const Text('Suivant →'),
                       )
                     else
-                      Flexible(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: domainAccent,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                            ),
-                          ),
-                          onPressed: () => context.push(
-                            '/lessons/${widget.lessonId}/exercises',
-                          ),
-                          icon: const Icon(Icons.quiz_rounded, size: 18),
-                          label: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text('Défis QCM →', maxLines: 1),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: domainAccent,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(128, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
                           ),
                         ),
+                        onPressed: () => context.push(
+                          '/lessons/${widget.lessonId}/exercises',
+                        ),
+                        icon: const Icon(Icons.quiz_rounded, size: 18),
+                        label: const Text('Défis QCM'),
                       ),
                   ],
                 ),
@@ -1495,7 +1493,7 @@ class _FlowNodePill extends StatelessWidget {
             child: Text(
               '$index',
               style: context.text.labelSmall?.copyWith(
-                fontSize: 10.5,
+                fontSize: 11,
                 color: accentColor,
                 fontWeight: FontWeight.w800,
               ),
