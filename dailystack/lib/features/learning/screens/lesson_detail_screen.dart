@@ -14,6 +14,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
 import '../../practice/models/practice_models.dart';
 import '../models/lesson_models.dart';
+import '../widgets/lesson_reading_blocks.dart';
 
 class LessonDetailScreen extends ConsumerStatefulWidget {
   final int lessonId;
@@ -33,11 +34,12 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
 
   LessonDetail? _lesson;
   List<LessonSection> _sections = [];
-  List<GlobalKey> _sectionKeys = [];
+  List<LessonStepGroup> _steps = [];
+  List<GlobalKey> _stepKeys = [];
   Exercise? _inlineExercise;
   double _scrollRatio = 0.0;
   int _currentCardIndex = 0;
-  String? _readingModePreference; // 'cards' | 'scroll'
+  String _readingModePreference = 'cards'; // 'cards' | 'scroll'
   bool _isLoading = true;
   bool _isCompleted = false;
   String? _error;
@@ -75,14 +77,23 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
 
   void _onCardPageChanged(int index) {
     HapticFeedback.selectionClick();
-    final ratio = _sections.length <= 1
+    final ratio = _steps.length <= 1
         ? 1.0
-        : (index / (_sections.length - 1)).clamp(0.0, 1.0);
+        : (index / (_steps.length - 1)).clamp(0.0, 1.0);
     setState(() {
       _currentCardIndex = index;
       _scrollRatio = ratio;
     });
     _scheduleProgressSave();
+  }
+
+  Future<void> _toggleReadingMode() async {
+    HapticFeedback.selectionClick();
+    final nextMode = _readingModePreference == 'cards' ? 'scroll' : 'cards';
+    setState(() => _readingModePreference = nextMode);
+    try {
+      await ref.read(localDatabaseProvider).setMetadata(_readingModeKey, nextMode);
+    } catch (_) {}
   }
 
   void _scheduleProgressSave() {
@@ -102,7 +113,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     try {
       final savedMode = await localDb.getMetadata(_readingModeKey);
       if (savedMode == 'cards' || savedMode == 'scroll') {
-        _readingModePreference = savedMode;
+        _readingModePreference = savedMode!;
       }
     } catch (_) {}
 
@@ -152,25 +163,28 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   }) {
     final sorted = [...detail.sections]
       ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    final groupedSteps = groupLessonSections(sorted);
     final savedRatio =
         (detail.userProgress?.scrollOffsetRatio ?? 0.0).clamp(0.0, 1.0);
-    final savedCardIndex = sorted.isEmpty
+    final savedSectionIndex = sorted.isEmpty
         ? 0
         : (detail.userProgress?.lastReadSectionIndex ?? 0)
             .clamp(0, sorted.length - 1);
+    final savedStepIndex = stepIndexForSection(groupedSteps, savedSectionIndex);
 
     if (!mounted) return;
     setState(() {
       _lesson = detail;
       _sections = sorted;
-      if (!preserveViewport || _sectionKeys.length != sorted.length) {
-        _sectionKeys = List.generate(sorted.length, (_) => GlobalKey());
+      _steps = groupedSteps;
+      if (!preserveViewport || _stepKeys.length != groupedSteps.length) {
+        _stepKeys = List.generate(groupedSteps.length, (_) => GlobalKey());
       }
       if (!preserveViewport) {
         _scrollRatio = savedRatio;
-        _currentCardIndex = savedCardIndex;
+        _currentCardIndex = savedStepIndex;
         _pageController.dispose();
-        _pageController = PageController(initialPage: savedCardIndex);
+        _pageController = PageController(initialPage: savedStepIndex);
       }
       _isCompleted = _isCompleted ||
           detail.userProgress?.status == LessonProgressStatus.COMPLETED;
@@ -192,8 +206,9 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
 
   int _estimatedSectionIndex() {
     if (_sections.isEmpty) return 0;
-    if (_readingModePreference == 'cards') {
-      return _currentCardIndex.clamp(0, _sections.length - 1);
+    if (_readingModePreference == 'cards' && _steps.isNotEmpty) {
+      final safeStep = _currentCardIndex.clamp(0, _steps.length - 1);
+      return _steps[safeStep].lastRawSectionIndex.clamp(0, _sections.length - 1);
     }
     return (_scrollRatio * (_sections.length - 1)).round().clamp(
           0,
@@ -470,7 +485,15 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     final segments = _segmentCallouts(cleaned);
 
     final builders = <String, MarkdownElementBuilder>{
-      'pre': _IdePreElementBuilder(isDiagramSection: isIllustration),
+      'pre': _IdePreElementBuilder(
+        isDiagramSection: isIllustration,
+        accentColor: domainAccent,
+      ),
+      'h4': EditorialSubheadingBuilder(
+        accentColor: domainAccent,
+        dividerColor: context.palette.border,
+        textStyle: context.text.titleMedium,
+      ),
     };
 
     return Column(
@@ -591,9 +614,39 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       contentMarkdown: effectiveMd,
       orderIndex: section.orderIndex,
     );
-    final body = effectiveMd.isNotEmpty
-        ? _buildMarkdownWithCallouts(cleanSection, mdStyle, domainAccent)
-        : const SizedBox.shrink();
+    final cleanedEffectiveMd = _cleanSectionMarkdown(effectiveMd);
+    final mdBuilders = <String, MarkdownElementBuilder>{
+      'pre': _IdePreElementBuilder(
+        isDiagramSection: section.sectionType == SectionType.ILLUSTRATIONS,
+        accentColor: domainAccent,
+      ),
+      'h4': EditorialSubheadingBuilder(
+        accentColor: domainAccent,
+        dividerColor: context.palette.border,
+        textStyle: context.text.titleMedium,
+      ),
+    };
+
+    Widget body = const SizedBox.shrink();
+    if (effectiveMd.isNotEmpty) {
+      if (section.sectionType == SectionType.OBJECTIVES) {
+        body = LessonObjectivesList(
+          markdown: cleanedEffectiveMd,
+          mdStyle: mdStyle,
+          accentColor: color,
+          builders: mdBuilders,
+        );
+      } else if (section.sectionType == SectionType.SUMMARY) {
+        body = LessonTakeawaysChecklist(
+          markdown: cleanedEffectiveMd,
+          mdStyle: mdStyle,
+          accentColor: color,
+          builders: mdBuilders,
+        );
+      } else {
+        body = _buildMarkdownWithCallouts(cleanSection, mdStyle, domainAccent);
+      }
+    }
 
     final fullBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -745,6 +798,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   }
 
   Widget _buildLessonHeaderMeta(LessonDetail lesson, Color domainAccent) {
+    final levelText = DailyLessonSummary.levelLabel(lesson.level);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -753,16 +807,12 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           runSpacing: AppSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            DomainBadge(domainCode: lesson.domainCode),
-            TagPill(
-              label: DailyLessonSummary.levelLabel(lesson.level),
-              color: AppColors.brand,
-              icon: Icons.workspace_premium_rounded,
-            ),
-            TagPill(
-              label: '${lesson.estimatedMinutes} min',
-              color: AppColors.brand,
-              icon: Icons.schedule_rounded,
+            Text(
+              'Java & Spring Boot  ·  $levelText  ·  ${lesson.estimatedMinutes} min',
+              style: context.text.labelMedium?.copyWith(
+                color: domainAccent,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             if (lesson.revisionDay)
               const TagPill(
@@ -772,7 +822,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm + 2),
         Text(lesson.title, style: context.text.headlineMedium),
         if (lesson.prerequisites != null &&
             lesson.prerequisites!.trim().isNotEmpty &&
@@ -811,7 +861,10 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     );
   }
 
-  Widget _buildCompletionCard(BuildContext context) {
+  Widget _buildCompletionCard(
+    BuildContext context, {
+    bool showActionButton = true,
+  }) {
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.lg - 4),
       child: Column(
@@ -829,7 +882,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isCompleted ? 'Leçon validée ✓' : 'Valider la leçon',
+                      _isCompleted ? 'Leçon validée ✓' : 'Prêt pour le QCM',
                       style: context.text.titleMedium,
                     ),
                     Text(
@@ -843,26 +896,108 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          if (!_isCompleted)
-            PrimaryButton(
-              label: 'Passer la série de QCM pour valider',
-              icon: Icons.quiz_rounded,
-              onPressed: () async {
-                await context.push('/lessons/${widget.lessonId}/exercises');
-                await _loadLessonCacheFirst();
-              },
-            )
-          else
-            OutlinedButton.icon(
-              onPressed: () async {
-                await context.push('/lessons/${widget.lessonId}/exercises');
-                await _loadLessonCacheFirst();
-              },
-              icon: const Icon(Icons.replay_rounded),
-              label: const Text('Refaire la série de QCM'),
-            ),
+          if (showActionButton) ...[
+            const SizedBox(height: AppSpacing.md),
+            if (!_isCompleted)
+              PrimaryButton(
+                label: 'Passer la série de QCM pour valider',
+                icon: Icons.quiz_rounded,
+                onPressed: () async {
+                  await context.push('/lessons/${widget.lessonId}/exercises');
+                  await _loadLessonCacheFirst();
+                },
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await context.push('/lessons/${widget.lessonId}/exercises');
+                  await _loadLessonCacheFirst();
+                },
+                icon: const Icon(Icons.replay_rounded),
+                label: const Text('Refaire la série de QCM'),
+              ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildScrollModeBody(
+    BuildContext context,
+    LessonDetail lesson,
+    MarkdownStyleSheet mdStyle,
+    Color domainAccent,
+  ) {
+    return SingleChildScrollView(
+      controller: _scrollController,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg - 4,
+        vertical: AppSpacing.md,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 740),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildLessonHeaderMeta(lesson, domainAccent),
+              const SizedBox(height: AppSpacing.lg),
+              for (var stepIdx = 0; stepIdx < _steps.length; stepIdx++) ...[
+                if (stepIdx > 0) const SizedBox(height: AppSpacing.xl),
+                Container(
+                  key: stepIdx < _stepKeys.length ? _stepKeys[stepIdx] : null,
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: context.palette.border),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _steps[stepIdx].icon,
+                        size: 16,
+                        color: domainAccent,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'ÉTAPE ${stepIdx + 1} · ${_steps[stepIdx].title.toUpperCase()}',
+                          style: context.text.labelSmall?.copyWith(
+                            color: domainAccent,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '~${_steps[stepIdx].estimatedMinutes} min',
+                        style: context.text.labelSmall?.copyWith(
+                          color: context.palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                for (var sIdx = 0;
+                    sIdx < _steps[stepIdx].sections.length;
+                    sIdx++) ...[
+                  if (sIdx > 0) const SizedBox(height: AppSpacing.lg),
+                  _buildSectionBlock(
+                    context,
+                    _steps[stepIdx].sections[sIdx],
+                    mdStyle,
+                    domainAccent,
+                  ),
+                ],
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              _buildCompletionCard(context, showActionButton: true),
+              const SizedBox(height: AppSpacing.xl),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -873,9 +1008,10 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     MarkdownStyleSheet mdStyle,
     Color domainAccent,
   ) {
-    final safeIndex = _currentCardIndex.clamp(0, _sections.length - 1);
+    final safeIndex = _currentCardIndex.clamp(0, _steps.length - 1);
     final isFirst = safeIndex == 0;
-    final isLast = safeIndex == _sections.length - 1;
+    final isLast = safeIndex == _steps.length - 1;
+    final activeStep = _steps[safeIndex];
 
     return CallbackShortcuts(
       bindings: {
@@ -912,7 +1048,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                 Expanded(
                   child: Row(
                     children: [
-                      for (var i = 0; i < _sections.length; i++)
+                      for (var i = 0; i < _steps.length; i++)
                         Expanded(
                           child: GestureDetector(
                             onTap: () => _pageController.animateToPage(
@@ -924,7 +1060,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                               duration: const Duration(milliseconds: 200),
                               height: 5,
                               margin: EdgeInsets.only(
-                                right: i < _sections.length - 1 ? 4 : 0,
+                                right: i < _steps.length - 1 ? 6 : 0,
                               ),
                               decoration: BoxDecoration(
                                 color: i <= safeIndex
@@ -941,10 +1077,10 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                 ),
                 const SizedBox(width: AppSpacing.sm + 2),
                 Text(
-                  '${safeIndex + 1} / ${_sections.length}',
+                  '~${activeStep.estimatedMinutes} min',
                   style: context.text.labelSmall?.copyWith(
-                    color: domainAccent,
-                    fontWeight: FontWeight.w700,
+                    color: context.palette.textMuted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -954,9 +1090,10 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         Expanded(
           child: PageView.builder(
             controller: _pageController,
-            itemCount: _sections.length,
+            itemCount: _steps.length,
             onPageChanged: _onCardPageChanged,
             itemBuilder: (context, index) {
+              final step = _steps[index];
               return SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg - 4,
@@ -972,15 +1109,20 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                           _buildLessonHeaderMeta(lesson, domainAccent),
                           const SizedBox(height: AppSpacing.lg),
                         ],
-                        _buildSectionBlock(
-                          context,
-                          _sections[index],
-                          mdStyle,
-                          domainAccent,
-                        ),
-                        if (index == _sections.length - 1) ...[
+                        for (var sIdx = 0;
+                            sIdx < step.sections.length;
+                            sIdx++) ...[
+                          if (sIdx > 0) const SizedBox(height: AppSpacing.lg),
+                          _buildSectionBlock(
+                            context,
+                            step.sections[sIdx],
+                            mdStyle,
+                            domainAccent,
+                          ),
+                        ],
+                        if (index == _steps.length - 1) ...[
                           const SizedBox(height: AppSpacing.xl),
-                          _buildCompletionCard(context),
+                          _buildCompletionCard(context, showActionButton: false),
                         ],
                         const SizedBox(height: AppSpacing.lg),
                       ],
@@ -1025,7 +1167,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
-                        '${safeIndex + 1} / ${_sections.length}',
+                        '${safeIndex + 1} / ${_steps.length}',
                         textAlign: TextAlign.center,
                         style: context.text.labelLarge?.copyWith(
                           color: context.palette.textMuted,
@@ -1060,11 +1202,14 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                             horizontal: AppSpacing.md,
                           ),
                         ),
-                        onPressed: () => context.push(
-                          '/lessons/${widget.lessonId}/exercises',
-                        ),
+                        onPressed: () async {
+                          await context.push(
+                            '/lessons/${widget.lessonId}/exercises',
+                          );
+                          await _loadLessonCacheFirst();
+                        },
                         icon: const Icon(Icons.quiz_rounded, size: 18),
-                        label: const Text('Défis QCM'),
+                        label: Text(_isCompleted ? 'Refaire QCM' : 'Défis QCM'),
                       ),
                   ],
                 ),
@@ -1124,11 +1269,18 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
 
     final domainAccent = DomainBadge.colorFor(lesson.domainCode);
     final mdStyle = _markdownStyle(context, domainAccent);
+    final isCardsMode = _readingModePreference != 'scroll';
+    final safeStepIndex = _steps.isEmpty
+        ? 0
+        : _currentCardIndex.clamp(0, _steps.length - 1);
+    final appBarTitle = isCardsMode && _steps.isNotEmpty
+        ? 'Étape ${safeStepIndex + 1} · ${_steps[safeStepIndex].title}'
+        : lesson.title;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          lesson.trackTitle,
+          appBarTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: context.text.titleSmall?.copyWith(
@@ -1137,6 +1289,17 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: isCardsMode
+                ? 'Passer en mode article continu'
+                : 'Passer en mode étapes',
+            icon: Icon(
+              isCardsMode
+                  ? Icons.view_agenda_outlined
+                  : Icons.style_outlined,
+            ),
+            onPressed: _toggleReadingMode,
+          ),
+          IconButton(
             tooltip: 'Taille du texte',
             icon: const Icon(Icons.text_fields_rounded),
             onPressed: () => _showTextSizeSheet(context),
@@ -1144,18 +1307,29 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           IconButton(
             tooltip: 'Sommaire de la leçon',
             icon: const Icon(Icons.toc_rounded),
-            onPressed: () => _showTableOfContents(context, true),
+            onPressed: () => _showTableOfContents(context, isCardsMode),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          ProgressBar(value: _scrollRatio, height: 4, color: domainAccent),
-          Expanded(
-            child: _buildCardsModeBody(context, lesson, mdStyle, domainAccent),
-          ),
-        ],
-      ),
+      body: isCardsMode
+          ? _buildCardsModeBody(context, lesson, mdStyle, domainAccent)
+          : Column(
+              children: [
+                ProgressBar(
+                  value: _scrollRatio,
+                  height: 4,
+                  color: domainAccent,
+                ),
+                Expanded(
+                  child: _buildScrollModeBody(
+                    context,
+                    lesson,
+                    mdStyle,
+                    domainAccent,
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -1239,12 +1413,13 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
               AppSpacing.md,
               AppSpacing.lg,
             ),
-            itemCount: _sections.length,
+            itemCount: _steps.length,
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (_, index) {
-              final section = _sections[index];
-              final isCurrent = index == _currentCardIndex;
-              final isVisited = index < _currentCardIndex || _isCompleted;
+              final step = _steps[index];
+              final isCurrent = cardsMode && index == _currentCardIndex;
+              final isVisited =
+                  (cardsMode && index < _currentCardIndex) || _isCompleted;
               return ListTile(
                 tileColor: isCurrent
                     ? AppColors.brand.withValues(alpha: 0.08)
@@ -1274,9 +1449,17 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                         ),
                 ),
                 title: Text(
-                  section.title,
+                  step.title,
                   style: TextStyle(
                     fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                subtitle: Text(
+                  '${step.subtitle} · ~${step.estimatedMinutes} min',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.palette.textMuted,
                   ),
                 ),
                 onTap: () {
@@ -1287,8 +1470,8 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeOutCubic,
                     );
-                  } else if (index < _sectionKeys.length) {
-                    final target = _sectionKeys[index].currentContext;
+                  } else if (index < _stepKeys.length) {
+                    final target = _stepKeys[index].currentContext;
                     if (target != null) {
                       Scrollable.ensureVisible(
                         target,
@@ -1516,8 +1699,12 @@ class _FlowNodePill extends StatelessWidget {
 
 class _IdePreElementBuilder extends MarkdownElementBuilder {
   final bool isDiagramSection;
+  final Color accentColor;
 
-  _IdePreElementBuilder({this.isDiagramSection = false});
+  _IdePreElementBuilder({
+    this.isDiagramSection = false,
+    this.accentColor = AppColors.brand,
+  });
 
   @override
   Widget? visitElementAfter(element, TextStyle? preferredStyle) {
@@ -1540,7 +1727,10 @@ class _IdePreElementBuilder extends MarkdownElementBuilder {
     if (explicitLang == null && isDiagramSection) {
       final inferred = IdeCodeBlock.inferLanguage(code);
       if (inferred == 'CODE') {
-        explicitLang = 'SCHÉMA';
+        return MentalDiagramCard(
+          diagramText: code,
+          accentColor: accentColor,
+        );
       }
     }
 
