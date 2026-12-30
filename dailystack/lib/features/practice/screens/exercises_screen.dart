@@ -212,14 +212,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     }
   }
 
-  void _retryCurrentQuestion() {
-    setState(() {
-      _selectedOptionId = null;
-      _selectedOrderIds.clear();
-      _result = null;
-    });
-  }
-
   void _nextExercise() {
     if (_currentIndex < _exercises.length - 1) {
       setState(() {
@@ -463,7 +455,11 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         autofocus: true,
         child: Scaffold(
       appBar: AppBar(
-        title: Text('Défi ${_currentIndex + 1} sur ${_exercises.length}'),
+        title: Text(
+          _currentIndex >= _initialExerciseCount
+              ? 'Rattrapage (${_currentIndex - _initialExerciseCount + 1}/${_exercises.length - _initialExerciseCount})'
+              : 'Défi ${_currentIndex + 1} sur $_initialExerciseCount',
+        ),
         actions: [
           if (_livesStatus != null)
             Padding(
@@ -509,7 +505,9 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         color: i <= _currentIndex
-                            ? AppColors.brand
+                            ? (i >= _initialExerciseCount
+                                ? AppColors.warning
+                                : AppColors.brand)
                             : context.palette.surfaceAlt,
                       ),
                     ),
@@ -695,7 +693,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               options: options,
               isLast: isLast,
               onContinue: _nextExercise,
-              onRetry: !_result!.correct ? _retryCurrentQuestion : null,
             ),
         ],
       ),
@@ -1204,7 +1201,6 @@ class _BottomCorrectionDrawer extends StatelessWidget {
   final List<ExerciseOption> options;
   final bool isLast;
   final VoidCallback onContinue;
-  final VoidCallback? onRetry;
 
   const _BottomCorrectionDrawer({
     required this.result,
@@ -1212,7 +1208,6 @@ class _BottomCorrectionDrawer extends StatelessWidget {
     required this.options,
     required this.isLast,
     required this.onContinue,
-    this.onRetry,
   });
 
   @override
@@ -1285,19 +1280,18 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                           color: AppColors.success,
                           icon: Icons.bolt_rounded,
                         ),
-                      if (onRetry != null)
-                        TextButton.icon(
-                          onPressed: onRetry,
-                          icon: const Icon(Icons.replay_rounded, size: 16),
-                          label: const Text('Réessayer'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: color,
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
-                        ),
                     ],
                   ),
+                  if (!result.correct) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Cette question reviendra en fin de séance pour consolider votre réponse.',
+                      style: context.text.bodySmall?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 200),
                     child: SingleChildScrollView(
