@@ -297,42 +297,28 @@ class HomeBootstrap {
   final LessonDetail? todayLessonDetail;
   final DailyLessonSummary? tomorrowLessonPreview;
   final LessonDetail? tomorrowLessonDetail;
-  final List<ConceptMasterySummary> dueReviews;
   final ProgressSummary? progressSummary;
   final List<TechNewsSummary> recentNews;
   final int unreadNotificationsCount;
-  final int streakShields;
   final StreakStatus streakStatus;
   final FlameTier flameTier;
   final int bestStreakDays;
-  final int shieldShards;
-  final int shieldShardsTarget;
-  final int rescueStreakDays;
-  final bool rescueLessonCompleted;
-  final bool rescueQuizPassed;
-  final String? restDayOfWeek;
-  final LivesStatus? livesStatus;
+  final int totalBeans;
+  final double beansMultiplier;
 
   HomeBootstrap({
     required this.todayLesson,
     this.todayLessonDetail,
     this.tomorrowLessonPreview,
     this.tomorrowLessonDetail,
-    this.dueReviews = const [],
     this.progressSummary,
     this.recentNews = const [],
     this.unreadNotificationsCount = 0,
-    this.streakShields = 1,
     this.streakStatus = StreakStatus.EXTINGUISHED,
     this.flameTier = FlameTier.NONE,
     this.bestStreakDays = 0,
-    this.shieldShards = 0,
-    this.shieldShardsTarget = 3,
-    this.rescueStreakDays = 0,
-    this.rescueLessonCompleted = false,
-    this.rescueQuizPassed = false,
-    this.restDayOfWeek,
-    this.livesStatus,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
   });
 
   factory HomeBootstrap.fromJson(Map<String, dynamic> json) {
@@ -355,9 +341,6 @@ class HomeBootstrap {
               json['tomorrowLessonDetail'] as Map<String, dynamic>,
             )
           : null,
-      dueReviews: (json['dueReviews'] as List<dynamic>? ?? [])
-          .map((e) => ConceptMasterySummary.fromJson(e as Map<String, dynamic>))
-          .toList(),
       progressSummary: json['progressSummary'] != null
           ? ProgressSummary.fromJson(
               json['progressSummary'] as Map<String, dynamic>,
@@ -368,7 +351,6 @@ class HomeBootstrap {
           .toList(),
       unreadNotificationsCount:
           (json['unreadNotificationsCount'] as num?)?.toInt() ?? 0,
-      streakShields: (json['streakShields'] as num?)?.toInt() ?? 1,
       streakStatus: parseStreakStatus(
         json['streakStatus'] as String?,
         fallbackStreakDays:
@@ -384,15 +366,8 @@ class HomeBootstrap {
                 0,
       ),
       bestStreakDays: (json['bestStreakDays'] as num?)?.toInt() ?? 0,
-      shieldShards: (json['shieldShards'] as num?)?.toInt() ?? 0,
-      shieldShardsTarget: (json['shieldShardsTarget'] as num?)?.toInt() ?? 3,
-      rescueStreakDays: (json['rescueStreakDays'] as num?)?.toInt() ?? 0,
-      rescueLessonCompleted: json['rescueLessonCompleted'] as bool? ?? false,
-      rescueQuizPassed: json['rescueQuizPassed'] as bool? ?? false,
-      restDayOfWeek: json['restDayOfWeek'] as String?,
-      livesStatus: json['livesStatus'] != null
-          ? LivesStatus.fromJson(json['livesStatus'] as Map<String, dynamic>)
-          : null,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
     );
   }
 
@@ -404,21 +379,14 @@ class HomeBootstrap {
           'tomorrowLessonPreview': tomorrowLessonPreview!.toJson(),
         if (tomorrowLessonDetail != null)
           'tomorrowLessonDetail': tomorrowLessonDetail!.toJson(),
-        'dueReviews': dueReviews.map((r) => r.toJson()).toList(),
         if (progressSummary != null)
           'progressSummary': progressSummary!.toJson(),
         'recentNews': recentNews.map((n) => n.toJson()).toList(),
         'unreadNotificationsCount': unreadNotificationsCount,
-        'streakShields': streakShields,
         'streakStatus': streakStatus.name,
         'flameTier': flameTier.name,
         'bestStreakDays': bestStreakDays,
-        'shieldShards': shieldShards,
-        'shieldShardsTarget': shieldShardsTarget,
-        'rescueStreakDays': rescueStreakDays,
-        'rescueLessonCompleted': rescueLessonCompleted,
-        'rescueQuizPassed': rescueQuizPassed,
-        if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
-        if (livesStatus != null) 'livesStatus': livesStatus!.toJson(),
+        'totalBeans': totalBeans,
+        'beansMultiplier': beansMultiplier,
       };
 }

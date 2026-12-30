@@ -23,26 +23,12 @@ class PracticeService {
     }
   }
 
-  Future<LivesStatus> getLivesStatus() async {
-    try {
-      final response = await _client.dio.get('/practice/lives');
-      final apiRes = ApiResponse.fromJson(
-        response.data as Map<String, dynamic>,
-        (data) => LivesStatus.fromJson(data as Map<String, dynamic>),
-      );
-      return apiRes.data ?? const LivesStatus();
-    } on DioException catch (e) {
-      throw DioClient.mapError(e);
-    }
-  }
-
   Future<EvaluationResult> submitAnswer({
     required int exerciseId,
     int? selectedOptionId,
     List<int>? orderedOptionIds,
     String? submittedText,
     int? confidenceLevel,
-    bool recoveryMode = false,
   }) async {
     try {
       final response = await _client.dio.post(
@@ -52,7 +38,6 @@ class PracticeService {
           'orderedOptionIds': ?orderedOptionIds,
           'submittedText': ?submittedText,
           'confidenceLevel': ?confidenceLevel,
-          if (recoveryMode) 'recoveryMode': true,
         },
       );
       final apiRes = ApiResponse.fromJson(
@@ -60,21 +45,6 @@ class PracticeService {
         (data) => EvaluationResult.fromJson(data as Map<String, dynamic>),
       );
       return apiRes.data!;
-    } on DioException catch (e) {
-      throw DioClient.mapError(e);
-    }
-  }
-
-  Future<List<ConceptMasterySummary>> getDueReviews() async {
-    try {
-      final response = await _client.dio.get('/reviews/due');
-      final apiRes = ApiResponse.fromJson(
-        response.data as Map<String, dynamic>,
-        (data) => (data as List<dynamic>)
-            .map((e) => ConceptMasterySummary.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
-      return apiRes.data ?? [];
     } on DioException catch (e) {
       throw DioClient.mapError(e);
     }

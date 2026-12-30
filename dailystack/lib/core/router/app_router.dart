@@ -19,7 +19,6 @@ import '../../features/learning/screens/tracks_screen.dart';
 import '../../features/practice/screens/exercises_screen.dart';
 import '../../features/practice/screens/leaderboard_screen.dart';
 import '../../features/practice/screens/progress_screen.dart';
-import '../../features/practice/screens/reviews_screen.dart';
 import '../../features/watch/screens/news_detail_screen.dart';
 import '../../features/notifications/screens/notifications_screen.dart';
 
@@ -62,13 +61,8 @@ class AppRouter {
           if (id == null) {
             return _InvalidRouteScreen(onBack: () => context.go('/home'));
           }
-          final recovery = state.uri.queryParameters['recovery'] == 'true';
-          return ExercisesScreen(lessonId: id, recoveryMode: recovery);
+          return ExercisesScreen(lessonId: id);
         },
-      ),
-      GoRoute(
-        path: '/reviews',
-        builder: (context, state) => const ReviewsScreen(),
       ),
       GoRoute(
         path: '/notifications',

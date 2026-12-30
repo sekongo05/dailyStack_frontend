@@ -27,13 +27,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   ThemePreference _theme = ThemePreference.SYSTEM;
   TextSizePreference _textSize = TextSizePreference.MEDIUM;
   LearningFocus _preferredFocus = LearningFocus.ALL;
-  String _reminderTime = '06:00:00';
+  String _reminderTime = '10:00:00';
   bool _notifyDailyLesson = true;
-  bool _notifyReviews = true;
   bool _notifyImportantNews = true;
-  String? _restDayOfWeek;
-  String? _initialRestDayOfWeek;
-  String? _restDayChangeAvailableOn;
   bool _isLoading = true;
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
@@ -63,11 +59,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _preferredFocus = prefs.preferredFocus;
         _reminderTime = prefs.dailyReminderTime;
         _notifyDailyLesson = prefs.notifyDailyLesson;
-        _notifyReviews = prefs.notifyReviews;
         _notifyImportantNews = prefs.notifyImportantNews;
-        _restDayOfWeek = prefs.restDayOfWeek;
-        _initialRestDayOfWeek = prefs.restDayOfWeek;
-        _restDayChangeAvailableOn = prefs.restDayChangeAvailableOn;
         _hasUnsavedChanges = false;
         _isLoading = false;
       });
@@ -90,16 +82,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         'dailyReminderTime': _reminderTime,
         'timezone': PushNotificationManager.instance.localTimezone,
         'notifyDailyLesson': _notifyDailyLesson,
-        'notifyReviews': _notifyReviews,
         'notifyImportantNews': _notifyImportantNews,
       };
-      if (_restDayOfWeek != _initialRestDayOfWeek) {
-        if (_restDayOfWeek == null) {
-          payload['clearRestDay'] = true;
-        } else {
-          payload['restDayOfWeek'] = _restDayOfWeek;
-        }
-      }
       final updated = await ref.read(authServiceProvider).updatePreferences(payload);
       final refreshedProfile = await ref.read(authServiceProvider).getMe();
       if (!mounted) return;
@@ -110,9 +94,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ref.read(progressSummaryProvider.notifier).refresh();
       setState(() {
         _profile = refreshedProfile;
-        _restDayOfWeek = updated.restDayOfWeek;
-        _initialRestDayOfWeek = updated.restDayOfWeek;
-        _restDayChangeAvailableOn = updated.restDayChangeAvailableOn;
         _hasUnsavedChanges = false;
       });
       applyUserPreferences(ref, updated);
@@ -132,7 +113,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _pickReminderTime() async {
     final parts = _reminderTime.split(':');
     final initial = TimeOfDay(
-      hour: int.tryParse(parts[0]) ?? 6,
+      hour: int.tryParse(parts[0]) ?? 10,
       minute: parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0,
     );
     final picked = await showTimePicker(
@@ -324,90 +305,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     indent: AppSpacing.md,
                                     endIndent: AppSpacing.md,
                                   ),
-                                  ListTile(
-                                    leading: IconTile(
-                                      icon: Icons.weekend_rounded,
-                                      color: tokens.brandBright,
-                                      size: 38,
-                                    ),
-                                    title: const Text('Jour de repos hebdo'),
-                                    subtitle: Text(
-                                      _restDayChangeAvailableOn != null
-                                          ? 'Prochain changement possible le $_restDayChangeAvailableOn'
-                                          : 'Préserve votre série 1 jour/semaine sans bouclier',
-                                    ),
-                                    trailing: DropdownButton<String?>(
-                                      value: _restDayOfWeek,
-                                      underline: const SizedBox.shrink(),
-                                      items: const [
-                                        DropdownMenuItem<String?>(
-                                          value: null,
-                                          child: Text('Aucun'),
-                                        ),
-                                        DropdownMenuItem<String?>(
-                                          value: 'MONDAY',
-                                          child: Text('Lundi'),
-                                        ),
-                                        DropdownMenuItem<String?>(
-                                          value: 'TUESDAY',
-                                          child: Text('Mardi'),
-                                        ),
-                                        DropdownMenuItem<String?>(
-                                          value: 'WEDNESDAY',
-                                          child: Text('Mercredi'),
-                                        ),
-                                        DropdownMenuItem<String?>(
-                                          value: 'THURSDAY',
-                                          child: Text('Jeudi'),
-                                        ),
-                                        DropdownMenuItem<String?>(
-                                          value: 'FRIDAY',
-                                          child: Text('Vendredi'),
-                                        ),
-                                        DropdownMenuItem<String?>(
-                                          value: 'SATURDAY',
-                                          child: Text('Samedi'),
-                                        ),
-                                        DropdownMenuItem<String?>(
-                                          value: 'SUNDAY',
-                                          child: Text('Dimanche'),
-                                        ),
-                                      ],
-                                      onChanged: _restDayChangeAvailableOn != null
-                                          ? null
-                                          : (val) => setState(() {
-                                                _restDayOfWeek = val;
-                                                _hasUnsavedChanges = true;
-                                              }),
-                                    ),
-                                  ),
-                                  const Divider(
-                                    indent: AppSpacing.md,
-                                    endIndent: AppSpacing.md,
-                                  ),
                                   SwitchListTile(
                                     title: const Text('Leçon du jour'),
                                     subtitle: const Text(
-                                      'Notification quotidienne',
+                                      'Rappel quotidien (10h00 par défaut) + alerte 20h00',
                                     ),
                                     value: _notifyDailyLesson,
                                     onChanged: (v) => setState(() {
                                       _notifyDailyLesson = v;
-                                      _hasUnsavedChanges = true;
-                                    }),
-                                  ),
-                                  const Divider(
-                                    indent: AppSpacing.md,
-                                    endIndent: AppSpacing.md,
-                                  ),
-                                  SwitchListTile(
-                                    title: const Text('Révisions'),
-                                    subtitle: const Text(
-                                      'Rappel des notions à consolider',
-                                    ),
-                                    value: _notifyReviews,
-                                    onChanged: (v) => setState(() {
-                                      _notifyReviews = v;
                                       _hasUnsavedChanges = true;
                                     }),
                                   ),
@@ -705,10 +610,12 @@ class _UserHeaderCard extends StatelessWidget {
                 Container(width: 1, height: 28, color: tokens.border),
                 Expanded(
                   child: _ProfileStatCell(
-                    icon: Icons.shield_rounded,
+                    icon: Icons.coffee_rounded,
                     iconColor: tokens.brandBright,
-                    value: '${profile.streakShields}',
-                    label: 'Boucliers',
+                    value: '${profile.totalBeans}',
+                    label: profile.beansMultiplier > 1.0
+                        ? 'Beans (×${profile.beansMultiplier})'
+                        : 'Beans',
                   ),
                 ),
               ],

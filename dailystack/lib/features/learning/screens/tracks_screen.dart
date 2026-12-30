@@ -705,7 +705,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
     final msg = isChapterLocked && chapterLevel > 1
         ? 'Chapitre $chapterLevel verrouillé. Terminez d’abord le chapitre ${chapterLevel - 1}.'
         : awaitingDailyUnlock
-            ? 'Objectif du jour déjà atteint ! La prochaine leçon se débloquera à l’heure de votre rappel quotidien.'
+            ? 'Objectif du jour déjà atteint ! La prochaine leçon se débloquera à 00:00.'
             : 'Cours verrouillé. Validez le cours précédent pour débloquer celui-ci.';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

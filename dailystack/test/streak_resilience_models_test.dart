@@ -2,11 +2,11 @@ import 'package:dailystack/features/practice/models/practice_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('Streak & FlameTier models', () {
-    test('parseStreakStatus handles EMBER and REST_DAY', () {
-      expect(parseStreakStatus('EMBER'), StreakStatus.EMBER);
-      expect(parseStreakStatus('REST_DAY'), StreakStatus.REST_DAY);
-      expect(parseStreakStatus('FROZEN'), StreakStatus.FROZEN);
+  group('Streak, FlameTier & Beans models', () {
+    test('parseStreakStatus handles strict states', () {
+      expect(parseStreakStatus('ACTIVE_TODAY'), StreakStatus.ACTIVE_TODAY);
+      expect(parseStreakStatus('PENDING_TODAY'), StreakStatus.PENDING_TODAY);
+      expect(parseStreakStatus('EXTINGUISHED'), StreakStatus.EXTINGUISHED);
       expect(
         parseStreakStatus(null, fallbackStreakDays: 4),
         StreakStatus.ACTIVE_TODAY,
@@ -24,7 +24,7 @@ void main() {
       expect(flameTierLabel(FlameTier.FORGE), 'Flamme de Forge');
     });
 
-    test('ProgressSummary parses resilience fields with safe defaults', () {
+    test('ProgressSummary parses Beans, multiplier and bestStreakDays', () {
       final summary = ProgressSummary.fromJson({
         'totalLessonsCompleted': 12,
         'totalNotionsMastered': 4,
@@ -32,28 +32,19 @@ void main() {
         'backendCompletionPercent': 20.0,
         'devopsCompletionPercent': 0.0,
         'exercisesSuccessRate': 85.0,
-        'streakDays': 0,
-        'streakStatus': 'EMBER',
+        'streakDays': 10,
+        'streakStatus': 'PENDING_TODAY',
         'flameTier': 'STEADY',
         'bestStreakDays': 14,
-        'streakShields': 0,
-        'shieldShards': 2,
-        'shieldShardsTarget': 3,
-        'rescueStreakDays': 14,
-        'rescueLessonCompleted': true,
-        'rescueQuizPassed': false,
-        'restDayOfWeek': 'SUNDAY',
-        'dueReviewsCount': 1,
+        'totalBeans': 350,
+        'beansMultiplier': 1.5,
       });
 
-      expect(summary.streakStatus, StreakStatus.EMBER);
+      expect(summary.streakStatus, StreakStatus.PENDING_TODAY);
       expect(summary.flameTier, FlameTier.STEADY);
       expect(summary.bestStreakDays, 14);
-      expect(summary.shieldShards, 2);
-      expect(summary.rescueStreakDays, 14);
-      expect(summary.rescueLessonCompleted, isTrue);
-      expect(summary.rescueQuizPassed, isFalse);
-      expect(summary.restDayOfWeek, 'SUNDAY');
+      expect(summary.totalBeans, 350);
+      expect(summary.beansMultiplier, 1.5);
     });
   });
 }
