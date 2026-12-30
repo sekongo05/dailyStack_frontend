@@ -14,6 +14,7 @@ import '../../features/auth/screens/register_screen.dart';
 import '../../features/auth/screens/splash_screen.dart';
 import '../../features/home/screens/guide_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/learning/screens/chapter_exam_screen.dart';
 import '../../features/learning/screens/lesson_detail_screen.dart';
 import '../../features/learning/screens/tracks_screen.dart';
 import '../../features/practice/screens/exercises_screen.dart';
@@ -62,6 +63,16 @@ class AppRouter {
             return _InvalidRouteScreen(onBack: () => context.go('/home'));
           }
           return ExercisesScreen(lessonId: id);
+        },
+      ),
+      GoRoute(
+        path: '/exams/chapter/:level',
+        builder: (context, state) {
+          final level = int.tryParse(state.pathParameters['level'] ?? '');
+          if (level == null || level < 1 || level > 5) {
+            return _InvalidRouteScreen(onBack: () => context.go('/tracks'));
+          }
+          return ChapterExamScreen(chapterLevel: level);
         },
       ),
       GoRoute(

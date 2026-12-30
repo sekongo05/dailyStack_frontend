@@ -6,6 +6,7 @@ import '../router/app_router.dart';
 import '../storage/local_database.dart';
 import '../../features/auth/models/auth_models.dart';
 import '../../features/auth/services/auth_service.dart';
+import '../../features/learning/services/exam_service.dart';
 import '../../features/learning/services/lesson_service.dart';
 import '../../features/practice/services/practice_service.dart';
 import '../../features/watch/services/news_service.dart';
@@ -32,6 +33,10 @@ final authServiceProvider = Provider<AuthService>(
 
 final lessonServiceProvider = Provider<LessonService>(
   (ref) => LessonService(ref.watch(dioClientProvider)),
+);
+
+final examServiceProvider = Provider<ExamService>(
+  (ref) => ExamService(ref.watch(dioClientProvider)),
 );
 
 final practiceServiceProvider = Provider<PracticeService>(

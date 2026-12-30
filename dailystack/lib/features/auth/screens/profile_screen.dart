@@ -187,6 +187,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                           children: [
                             _UserHeaderCard(profile: _profile!),
+                            if (_profile!.badges.isNotEmpty) ...[
+                              const SizedBox(height: AppSpacing.lg),
+                              const SectionHeader(
+                                title: 'Badges & Certifications',
+                              ),
+                              _BadgesGrid(badges: _profile!.badges),
+                            ],
                             const SizedBox(height: AppSpacing.lg),
                             const SectionHeader(title: 'Apprentissage'),
                             SurfaceCard(
@@ -511,6 +518,94 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _BadgesGrid extends StatelessWidget {
+  final List<UserBadge> badges;
+
+  const _BadgesGrid({required this.badges});
+
+  IconData _iconFor(String key) {
+    return switch (key) {
+      'foundation' => Icons.foundation_rounded,
+      'collections' => Icons.layers_rounded,
+      'spring' => Icons.hub_rounded,
+      'concurrency' => Icons.bolt_rounded,
+      'jvm' => Icons.memory_rounded,
+      'rocket' => Icons.rocket_launch_rounded,
+      _ => Icons.military_tech_rounded,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossCount = constraints.maxWidth >= 520 ? 3 : 2;
+        const spacing = AppSpacing.sm;
+        final cardWidth =
+            (constraints.maxWidth - spacing * (crossCount - 1)) / crossCount;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: badges.map((badge) {
+            final unlocked = badge.unlocked;
+            final accent = unlocked ? tokens.brandBright : tokens.textMuted;
+            String? dateLabel;
+            if (unlocked && badge.awardedAt != null && badge.awardedAt!.length >= 10) {
+              dateLabel = badge.awardedAt!.substring(0, 10);
+            }
+            return SizedBox(
+              width: cardWidth,
+              child: SurfaceCard(
+                borderColor: unlocked ? tokens.brand : tokens.border,
+                color: unlocked ? null : tokens.surfaceElevated,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        IconTile(
+                          icon: unlocked ? _iconFor(badge.iconKey) : Icons.lock_outline_rounded,
+                          color: accent,
+                          size: 36,
+                        ),
+                        const Spacer(),
+                        if (unlocked)
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 18,
+                            color: tokens.brand,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      badge.title,
+                      style: context.text.titleSmall?.copyWith(
+                        color: unlocked ? tokens.textPrimary : tokens.textMuted,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      dateLabel != null ? 'Obtenu le $dateLabel' : badge.subtitle,
+                      style: context.text.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
     );
   }
 }

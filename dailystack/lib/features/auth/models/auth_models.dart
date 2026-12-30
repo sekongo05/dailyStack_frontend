@@ -66,6 +66,48 @@ class UserPreferences {
       };
 }
 
+class UserBadge {
+  final String code;
+  final String title;
+  final String subtitle;
+  final String iconKey;
+  final int? chapterLevel;
+  final bool unlocked;
+  final String? awardedAt;
+
+  const UserBadge({
+    required this.code,
+    required this.title,
+    required this.subtitle,
+    required this.iconKey,
+    this.chapterLevel,
+    required this.unlocked,
+    this.awardedAt,
+  });
+
+  factory UserBadge.fromJson(Map<String, dynamic> json) {
+    return UserBadge(
+      code: json['code'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      subtitle: json['subtitle'] as String? ?? '',
+      iconKey: json['iconKey'] as String? ?? 'award',
+      chapterLevel: (json['chapterLevel'] as num?)?.toInt(),
+      unlocked: json['unlocked'] as bool? ?? false,
+      awardedAt: json['awardedAt'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'title': title,
+        'subtitle': subtitle,
+        'iconKey': iconKey,
+        if (chapterLevel != null) 'chapterLevel': chapterLevel,
+        'unlocked': unlocked,
+        if (awardedAt != null) 'awardedAt': awardedAt,
+      };
+}
+
 class UserProfile {
   final int id;
   final String email;
@@ -79,6 +121,7 @@ class UserProfile {
   final double beansMultiplier;
   final String? lastActiveDate;
   final UserPreferences? preferences;
+  final List<UserBadge> badges;
 
   UserProfile({
     required this.id,
@@ -93,6 +136,7 @@ class UserProfile {
     this.beansMultiplier = 1.0,
     this.lastActiveDate,
     this.preferences,
+    this.badges = const [],
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -116,6 +160,9 @@ class UserProfile {
       beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
       lastActiveDate: json['lastActiveDate'] as String?,
       preferences: prefs,
+      badges: (json['badges'] as List<dynamic>? ?? [])
+          .map((e) => UserBadge.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -132,6 +179,7 @@ class UserProfile {
         'beansMultiplier': beansMultiplier,
         if (lastActiveDate != null) 'lastActiveDate': lastActiveDate,
         if (preferences != null) 'preferences': preferences!.toJson(),
+        if (badges.isNotEmpty) 'badges': badges.map((b) => b.toJson()).toList(),
       };
 }
 
