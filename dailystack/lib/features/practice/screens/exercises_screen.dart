@@ -11,6 +11,7 @@ import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
 import '../../home/screens/home_screen.dart';
+import '../../learning/models/lesson_models.dart';
 import '../../learning/screens/tracks_screen.dart';
 import '../models/practice_models.dart';
 import 'progress_screen.dart';
@@ -56,6 +57,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   bool _sessionFinished = false;
   bool _lessonValidated = false;
   bool _isValidatingLesson = false;
+  bool _rereadRequired = false;
+  LessonQuizFinalizeResult? _finalizeResult;
   bool _isLoading = true;
   bool _isSubmitting = false;
   String? _error;
@@ -76,6 +79,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _rereadRequired = false;
+      _finalizeResult = null;
     });
     try {
       final service = ref.read(practiceServiceProvider);
@@ -98,8 +103,17 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      final msg = userFriendlyError(e);
+      if (e.toString().contains('REREAD_REQUIRED') ||
+          msg.toLowerCase().contains('relire la leçon')) {
+        setState(() {
+          _rereadRequired = true;
+          _isLoading = false;
+        });
+        return;
+      }
       setState(() {
-        _error = userFriendlyError(e);
+        _error = msg;
         _isLoading = false;
       });
     }
@@ -162,14 +176,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 result.beansEarned > 0 ? result.beansEarned : result.scoreEarned;
             _correctCount++;
           }
-        } else {
-          // Boucle de maîtrise : ré-enfile l'exercice raté en fin de séance s'il n'y est pas déjà
-          final alreadyQueuedLater = _exercises
-              .skip(_currentIndex + 1)
-              .any((e) => e.id == exercise.id);
-          if (!alreadyQueuedLater) {
-            _exercises.add(exercise);
-          }
         }
       });
     } catch (e) {
@@ -204,59 +210,45 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       });
     } else {
       setState(() => _sessionFinished = true);
-      _finalizeLessonIfPassed();
+      _finalizeLessonQuiz();
     }
   }
 
-  Future<void> _finalizeLessonIfPassed() async {
+  Future<void> _finalizeLessonQuiz() async {
     if (_initialExerciseCount == 0) return;
-    final ratio = _correctCount / _initialExerciseCount;
-    if (ratio < 0.60) return;
 
     setState(() => _isValidatingLesson = true);
     try {
-      await ref.read(lessonServiceProvider).updateProgress(
-            lessonId: widget.lessonId,
-            lastReadSectionIndex: 7,
-            scrollOffsetRatio: 1.0,
-            markAsCompleted: true,
-          );
+      final res = await ref
+          .read(lessonServiceProvider)
+          .finalizeLessonQuiz(widget.lessonId);
       if (!mounted) return;
       ref.invalidate(todayLessonProvider);
       ref.read(homeBootstrapProvider.notifier).refresh();
       ref.read(tracksNotifierProvider.notifier).loadTracks();
       ref.read(progressSummaryProvider.notifier).refresh();
-      setState(() => _lessonValidated = true);
+      setState(() {
+        _finalizeResult = res;
+        _lessonValidated = res.passed;
+      });
     } catch (_) {
-      await ref.read(offlineSyncProvider.notifier).queueProgress(
-            lessonId: widget.lessonId,
-            lastReadSectionIndex: 7,
-            scrollOffsetRatio: 1.0,
-            status: 'COMPLETED',
-          );
+      final fallbackPassed = (_correctCount / _initialExerciseCount) >= 0.70;
+      if (fallbackPassed) {
+        await ref.read(offlineSyncProvider.notifier).queueProgress(
+              lessonId: widget.lessonId,
+              lastReadSectionIndex: 7,
+              scrollOffsetRatio: 1.0,
+              status: 'COMPLETED',
+            );
+      }
       if (mounted) {
-        setState(() => _lessonValidated = true);
+        setState(() => _lessonValidated = fallbackPassed);
       }
     } finally {
       if (mounted) {
         setState(() => _isValidatingLesson = false);
       }
     }
-  }
-
-  void _restartQuiz() {
-    setState(() {
-      _currentIndex = 0;
-      _selectedOptionId = null;
-      _selectedOrderIds.clear();
-      _textController.clear();
-      _result = null;
-      _earnedPoints = 0;
-      _correctCount = 0;
-      _lessonValidated = false;
-      _isValidatingLesson = false;
-      _sessionFinished = false;
-    });
   }
 
   (String label, Color color, IconData icon) _formatBadgeMeta(
@@ -322,6 +314,20 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('Défis pratiques')),
         body: const ExercisesSkeletonView(),
+      );
+    }
+
+    if (_rereadRequired) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Relecture requise')),
+        body: AppEmptyView(
+          title: 'Relisez la leçon avant de repasser le test',
+          subtitle:
+              'Votre dernière tentative était inférieure à 70 %. Parcourez à nouveau le cours pour débloquer une nouvelle tentative.',
+          icon: Icons.menu_book_rounded,
+          onAction: () => context.pop(),
+          actionLabel: 'Relire la leçon',
+        ),
       );
     }
 
@@ -429,9 +435,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         child: Scaffold(
       appBar: AppBar(
         title: Text(
-          _currentIndex >= _initialExerciseCount
-              ? 'Rattrapage ${_currentIndex - _initialExerciseCount + 1}/${_exercises.length - _initialExerciseCount}'
-              : 'Défi ${_currentIndex + 1}/$_initialExerciseCount',
+          'Test ${_currentIndex + 1}/$_initialExerciseCount',
         ),
         actions: [
           IconButton(
@@ -910,17 +914,16 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
 
   Widget _buildSummaryScreen(BuildContext context) {
     final totalCount =
-        _initialExerciseCount > 0 ? _initialExerciseCount : _exercises.length;
-    final totalPoints = _exercises
-        .take(totalCount)
-        .fold<int>(0, (sum, item) => sum + item.points);
-    final ratio = totalCount > 0 ? (_correctCount / totalCount) : 1.0;
-    final percent = (ratio * 100).round();
-    final passed = ratio >= 0.60;
-    final accent = passed ? AppColors.success : AppColors.warning;
+        _finalizeResult?.totalCount ??
+        (_initialExerciseCount > 0 ? _initialExerciseCount : _exercises.length);
+    final correctCount = _finalizeResult?.correctCount ?? _correctCount;
+    final ratio = totalCount > 0 ? (correctCount / totalCount) : 1.0;
+    final percent = _finalizeResult?.scorePercent ?? (ratio * 100).round();
+    final passed = _finalizeResult?.passed ?? (ratio >= 0.70);
+    final accent = passed ? AppColors.success : AppColors.error;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bilan des défis')),
+      appBar: AppBar(title: const Text('Bilan du test')),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -946,56 +949,47 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   Text(
                     passed
                         ? (_lessonValidated
-                            ? 'Leçon validée avec succès !'
-                            : 'Excellent travail !')
-                        : 'Score insuffisant pour valider (60 % requis)',
+                            ? 'Test validé avec succès !'
+                            : 'Test réussi !')
+                        : 'Test non validé (70 % requis)',
                     style: context.text.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    '$_correctCount sur $totalCount défi(s) réussi(s) · +$_earnedPoints / $totalPoints pts',
+                    '$correctCount sur $totalCount bonne(s) réponse(s) · +$_earnedPoints Beans',
                     style: context.text.bodyMedium?.copyWith(
                       color: context.palette.textMuted,
                     ),
                     textAlign: TextAlign.center,
                   ),
+                  if (!passed) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Pour repasser ce test avec de nouvelles questions mélangées, vous devez d’abord relire la leçon.',
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.palette.textMuted,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                   if (_isValidatingLesson) ...[
                     const SizedBox(height: AppSpacing.md),
                     const LinearProgressIndicator(),
                   ],
                   const SizedBox(height: AppSpacing.xl),
-                  if (passed) ...[
+                  if (passed)
                     PrimaryButton(
                       label: 'Terminer',
                       icon: Icons.check_rounded,
                       onPressed: () => context.pop(),
-                    ),
-                    const SizedBox(height: AppSpacing.sm + 2),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _restartQuiz,
-                        icon: const Icon(Icons.replay_rounded),
-                        label: const Text('Refaire les défis pour consolider'),
-                      ),
-                    ),
-                  ] else ...[
+                    )
+                  else
                     PrimaryButton(
-                      label: 'Refaire la série pour valider',
-                      icon: Icons.replay_rounded,
-                      onPressed: _restartQuiz,
+                      label: 'Relire la leçon',
+                      icon: Icons.menu_book_rounded,
+                      onPressed: () => context.pop(),
                     ),
-                    const SizedBox(height: AppSpacing.sm + 2),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.pop(),
-                        icon: const Icon(Icons.menu_book_outlined),
-                        label: const Text('Relire la leçon'),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -1174,7 +1168,7 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                   if (!result.correct) ...[
                     const SizedBox(height: 6),
                     Text(
-                      'Cette question reviendra en fin de séance pour consolider votre réponse.',
+                      'Passage à la question suivante.',
                       style: context.text.bodySmall?.copyWith(
                         color: color,
                         fontWeight: FontWeight.w500,

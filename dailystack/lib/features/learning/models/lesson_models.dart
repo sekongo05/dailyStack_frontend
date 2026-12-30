@@ -57,6 +57,7 @@ class UserProgress {
   final double scrollOffsetRatio;
   final String? startedAt;
   final String? completedAt;
+  final bool rereadRequired;
 
   UserProgress({
     required this.status,
@@ -64,6 +65,7 @@ class UserProgress {
     required this.scrollOffsetRatio,
     this.startedAt,
     this.completedAt,
+    this.rereadRequired = false,
   });
 
   factory UserProgress.fromJson(Map<String, dynamic> json) {
@@ -76,6 +78,7 @@ class UserProgress {
       scrollOffsetRatio: (json['scrollOffsetRatio'] as num?)?.toDouble() ?? 0.0,
       startedAt: json['startedAt'] as String?,
       completedAt: json['completedAt'] as String?,
+      rereadRequired: json['rereadRequired'] as bool? ?? false,
     );
   }
 
@@ -85,7 +88,49 @@ class UserProgress {
         'scrollOffsetRatio': scrollOffsetRatio,
         if (startedAt != null) 'startedAt': startedAt,
         if (completedAt != null) 'completedAt': completedAt,
+        'rereadRequired': rereadRequired,
       };
+}
+
+class LessonQuizFinalizeResult {
+  final bool passed;
+  final int correctCount;
+  final int totalCount;
+  final int scorePercent;
+  final int requiredPercent;
+  final bool rereadRequired;
+  final LessonProgressStatus lessonStatus;
+  final int totalBeans;
+  final double beansMultiplier;
+
+  LessonQuizFinalizeResult({
+    required this.passed,
+    required this.correctCount,
+    required this.totalCount,
+    required this.scorePercent,
+    this.requiredPercent = 70,
+    required this.rereadRequired,
+    required this.lessonStatus,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
+  });
+
+  factory LessonQuizFinalizeResult.fromJson(Map<String, dynamic> json) {
+    return LessonQuizFinalizeResult(
+      passed: json['passed'] as bool? ?? false,
+      correctCount: (json['correctCount'] as num?)?.toInt() ?? 0,
+      totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
+      scorePercent: (json['scorePercent'] as num?)?.toInt() ?? 0,
+      requiredPercent: (json['requiredPercent'] as num?)?.toInt() ?? 70,
+      rereadRequired: json['rereadRequired'] as bool? ?? false,
+      lessonStatus: LessonProgressStatus.values.firstWhere(
+        (e) => e.name == json['lessonStatus'],
+        orElse: () => LessonProgressStatus.IN_PROGRESS,
+      ),
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
+    );
+  }
 }
 
 class DailyLessonSummary {

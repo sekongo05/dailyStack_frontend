@@ -36,12 +36,15 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   List<LessonSection> _sections = [];
   List<LessonStepGroup> _steps = [];
   List<GlobalKey> _stepKeys = [];
+  final Set<int> _visitedStepIndices = <int>{0};
   Exercise? _inlineExercise;
   double _scrollRatio = 0.0;
   int _currentCardIndex = 0;
   String _readingModePreference = 'cards'; // 'cards' | 'scroll'
   bool _isLoading = true;
   bool _isCompleted = false;
+  bool _rereadRequired = false;
+  bool _completingReread = false;
   String? _error;
 
   @override
@@ -82,9 +85,53 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         : (index / (_steps.length - 1)).clamp(0.0, 1.0);
     setState(() {
       _currentCardIndex = index;
+      _visitedStepIndices.add(index);
       _scrollRatio = ratio;
     });
     _scheduleProgressSave();
+  }
+
+  Future<void> _openQuiz() async {
+    if (_completingReread) return;
+    if (_rereadRequired) {
+      final isCards = _readingModePreference != 'scroll';
+      final rereadDone = isCards
+          ? _visitedStepIndices.length >= _steps.length
+          : _scrollRatio >= 0.85;
+      if (!rereadDone) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Parcourez toute la leçon avant de repasser le test.',
+              ),
+            ),
+          );
+        return;
+      }
+      setState(() => _completingReread = true);
+      try {
+        await ref.read(lessonServiceProvider).completeReread(widget.lessonId);
+        if (mounted) {
+          setState(() => _rereadRequired = false);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(userFriendlyError(e))),
+          );
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _completingReread = false);
+        }
+      }
+    }
+    if (!mounted) return;
+    await context.push('/lessons/${widget.lessonId}/exercises');
+    await _loadLessonCacheFirst();
   }
 
   Future<void> _toggleReadingMode() async {
@@ -180,12 +227,17 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       if (!preserveViewport || _stepKeys.length != groupedSteps.length) {
         _stepKeys = List.generate(groupedSteps.length, (_) => GlobalKey());
       }
+      final needReread = detail.userProgress?.rereadRequired ?? false;
       if (!preserveViewport) {
-        _scrollRatio = savedRatio;
-        _currentCardIndex = savedStepIndex;
+        _scrollRatio = needReread ? 0.0 : savedRatio;
+        _currentCardIndex = needReread ? 0 : savedStepIndex;
+        _visitedStepIndices
+          ..clear()
+          ..add(_currentCardIndex);
         _pageController.dispose();
-        _pageController = PageController(initialPage: savedStepIndex);
+        _pageController = PageController(initialPage: _currentCardIndex);
       }
+      _rereadRequired = needReread;
       _isCompleted = _isCompleted ||
           detail.userProgress?.status == LessonProgressStatus.COMPLETED;
       _isLoading = false;
@@ -554,7 +606,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     try {
       final list = await ref
           .read(practiceServiceProvider)
-          .getExercisesForLesson(widget.lessonId);
+          .getExercisesForLesson(widget.lessonId, inlineOnly: true);
       final inline = list.where((e) => e.inlineCheck).firstOrNull;
       if (mounted && inline != null) {
         setState(() => _inlineExercise = inline);
@@ -887,8 +939,8 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                     ),
                     Text(
                       _isCompleted
-                          ? 'Vous avez validé cette leçon. Vous pouvez refaire la série de QCM pour consolider vos acquis.'
-                          : 'Réussissez au moins 60 % de la série de QCM (QCM, diagnostic de code & étapes) pour valider cette leçon.',
+                          ? 'Vous avez validé cette leçon. Vous pouvez refaire le test pour consolider vos acquis.'
+                          : 'Réussissez au moins 70 % du test (5/7) pour valider cette leçon et allumer votre flamme.',
                       style: context.text.bodySmall,
                     ),
                   ],
@@ -900,21 +952,17 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
             const SizedBox(height: AppSpacing.md),
             if (!_isCompleted)
               PrimaryButton(
-                label: 'Passer la série de QCM pour valider',
+                label: _rereadRequired
+                    ? 'J’ai relu · Repasser le test'
+                    : 'Passer le test pour valider',
                 icon: Icons.quiz_rounded,
-                onPressed: () async {
-                  await context.push('/lessons/${widget.lessonId}/exercises');
-                  await _loadLessonCacheFirst();
-                },
+                onPressed: _openQuiz,
               )
             else
               OutlinedButton.icon(
-                onPressed: () async {
-                  await context.push('/lessons/${widget.lessonId}/exercises');
-                  await _loadLessonCacheFirst();
-                },
+                onPressed: _openQuiz,
                 icon: const Icon(Icons.replay_rounded),
-                label: const Text('Refaire la série de QCM'),
+                label: const Text('Refaire le test'),
               ),
           ],
         ],
@@ -940,6 +988,10 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_rereadRequired) ...[
+                const _RereadBanner(accentColor: AppColors.warning),
+                const SizedBox(height: AppSpacing.md),
+              ],
               _buildLessonHeaderMeta(lesson, domainAccent),
               const SizedBox(height: AppSpacing.lg),
               for (var stepIdx = 0; stepIdx < _steps.length; stepIdx++) ...[
@@ -1106,6 +1158,10 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (index == 0) ...[
+                          if (_rereadRequired) ...[
+                            const _RereadBanner(accentColor: AppColors.warning),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
                           _buildLessonHeaderMeta(lesson, domainAccent),
                           const SizedBox(height: AppSpacing.lg),
                         ],
@@ -1202,14 +1258,15 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                             horizontal: AppSpacing.md,
                           ),
                         ),
-                        onPressed: () async {
-                          await context.push(
-                            '/lessons/${widget.lessonId}/exercises',
-                          );
-                          await _loadLessonCacheFirst();
-                        },
+                        onPressed: _openQuiz,
                         icon: const Icon(Icons.quiz_rounded, size: 18),
-                        label: Text(_isCompleted ? 'Refaire QCM' : 'Défis QCM'),
+                        label: Text(
+                          _isCompleted
+                              ? 'Refaire test'
+                              : _rereadRequired
+                                  ? 'Repasser test'
+                                  : 'Passer le test',
+                        ),
                       ),
                   ],
                 ),
@@ -1962,6 +2019,51 @@ class _InlineCheckCardState extends ConsumerState<_InlineCheckCard> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RereadBanner extends StatelessWidget {
+  final Color accentColor;
+
+  const _RereadBanner({required this.accentColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: accentColor.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.menu_book_rounded, color: accentColor, size: 20),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Relecture obligatoire requise',
+                  style: context.text.titleSmall?.copyWith(
+                    color: accentColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Votre dernier score était inférieur à 70 %. Parcourez toutes les étapes de la leçon jusqu’au bout pour débloquer une nouvelle tentative.',
+                  style: context.text.bodySmall,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

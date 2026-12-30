@@ -8,9 +8,15 @@ class PracticeService {
 
   PracticeService(this._client);
 
-  Future<List<Exercise>> getExercisesForLesson(int lessonId) async {
+  Future<List<Exercise>> getExercisesForLesson(
+    int lessonId, {
+    bool inlineOnly = false,
+  }) async {
     try {
-      final response = await _client.dio.get('/lessons/$lessonId/exercises');
+      final response = await _client.dio.get(
+        '/lessons/$lessonId/exercises',
+        queryParameters: inlineOnly ? {'inlineOnly': true} : null,
+      );
       final apiRes = ApiResponse.fromJson(
         response.data as Map<String, dynamic>,
         (data) => (data as List<dynamic>)
