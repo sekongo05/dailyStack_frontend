@@ -403,6 +403,12 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
         backendTracks.fold<int>(0, (sum, t) => sum + t.completedLessons);
     final activeLesson = _findActiveLesson(backendTracks);
     final activeTrack = _findActiveTrack(backendTracks);
+    final chapter3Track =
+        backendTracks.where((t) => t.level == 3).firstOrNull;
+    final isChapter3Locked = chapter3Track != null &&
+        chapter3Track.lessons.isNotEmpty &&
+        chapter3Track.lessons
+            .every((l) => l.status == LessonProgressStatus.LOCKED);
     final roadmapItems = _flattenRoadmap(backendTracks);
     final offsets = _computeOffsets(roadmapItems, activeLesson?.id);
     _lastActiveOffset = offsets.activeOffset;
@@ -505,15 +511,33 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                           AppSpacing.sm,
                                         ),
                                         sliver: SliverToBoxAdapter(
-                                          child: _GlobalCurriculumBanner(
-                                            completedLessons: completedLessons,
-                                            totalLessons: totalLessons,
-                                            activeTrack: activeTrack,
-                                            activeLesson: activeLesson,
-                                            onResume: activeLesson != null
-                                                ? () =>
-                                                    openLesson(activeLesson.id)
-                                                : null,
+                                          child: Column(
+                                            children: [
+                                              _GlobalCurriculumBanner(
+                                                completedLessons:
+                                                    completedLessons,
+                                                totalLessons: totalLessons,
+                                                activeTrack: activeTrack,
+                                                activeLesson: activeLesson,
+                                                onResume: activeLesson != null
+                                                    ? () => openLesson(
+                                                        activeLesson.id)
+                                                    : null,
+                                              ),
+                                              if (isChapter3Locked) ...[
+                                                const SizedBox(
+                                                  height: AppSpacing.sm,
+                                                ),
+                                                _SpringBootFastTrackCard(
+                                                  onTap: () async {
+                                                    await context.push(
+                                                      '/exams/spring-boot-placement',
+                                                    );
+                                                    await notifier.loadTracks();
+                                                  },
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -1651,6 +1675,53 @@ class _ChapterExamRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _SpringBootFastTrackCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SpringBootFastTrackCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return SurfaceCard(
+      onTap: onTap,
+      borderColor: tokens.brand,
+      child: Row(
+        children: [
+          IconTile(
+            icon: Icons.rocket_launch_rounded,
+            color: tokens.brandBright,
+            size: 42,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Vous maîtrisez déjà Java ? Débloquez Spring Boot',
+                  style: context.text.titleSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Test global (20 Q · ≥ 70 %) → accès direct Chapitre 3 + badge Passeport Spring Boot',
+                  style: context.text.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: tokens.brand,
+          ),
+        ],
       ),
     );
   }

@@ -6,6 +6,8 @@ enum LessonProgressStatus { LOCKED, AVAILABLE, IN_PROGRESS, COMPLETED }
 
 enum ChapterExamStatus { LOCKED, AVAILABLE, COOLDOWN, PASSED }
 
+enum PlacementTestStatus { AVAILABLE, COOLDOWN, PASSED, ALREADY_UNLOCKED }
+
 enum SectionType {
   TITLE,
   INTRODUCTION,
@@ -525,6 +527,137 @@ class ChapterExamSubmitResult {
           : null,
       failedLessons: (json['failedLessons'] as List<dynamic>? ?? [])
           .map((e) => FailedLessonRef.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      questionResults: (json['questionResults'] as List<dynamic>? ?? [])
+          .map((e) => ExamQuestionResult.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class PlacementTestStatusDetail {
+  final PlacementTestStatus status;
+  final int requiredScorePercent;
+  final int questionCount;
+  final int cooldownDaysOnFail;
+  final int? lastScorePercent;
+  final String? nextRetryDate;
+  final String? passedAt;
+  final List<String> weakTopics;
+  final UserBadge? badge;
+
+  PlacementTestStatusDetail({
+    required this.status,
+    this.requiredScorePercent = 70,
+    this.questionCount = 20,
+    this.cooldownDaysOnFail = 3,
+    this.lastScorePercent,
+    this.nextRetryDate,
+    this.passedAt,
+    this.weakTopics = const [],
+    this.badge,
+  });
+
+  factory PlacementTestStatusDetail.fromJson(Map<String, dynamic> json) {
+    return PlacementTestStatusDetail(
+      status: PlacementTestStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => PlacementTestStatus.AVAILABLE,
+      ),
+      requiredScorePercent:
+          (json['requiredScorePercent'] as num?)?.toInt() ?? 70,
+      questionCount: (json['questionCount'] as num?)?.toInt() ?? 20,
+      cooldownDaysOnFail: (json['cooldownDaysOnFail'] as num?)?.toInt() ?? 3,
+      lastScorePercent: (json['lastScorePercent'] as num?)?.toInt(),
+      nextRetryDate: json['nextRetryDate'] as String?,
+      passedAt: json['passedAt'] as String?,
+      weakTopics: (json['weakTopics'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      badge: json['badge'] != null
+          ? UserBadge.fromJson(json['badge'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+class PlacementTestStartData {
+  final int attemptId;
+  final int totalQuestions;
+  final int requiredScorePercent;
+  final List<Exercise> questions;
+
+  PlacementTestStartData({
+    required this.attemptId,
+    required this.totalQuestions,
+    required this.requiredScorePercent,
+    required this.questions,
+  });
+
+  factory PlacementTestStartData.fromJson(Map<String, dynamic> json) {
+    return PlacementTestStartData(
+      attemptId: (json['attemptId'] as num).toInt(),
+      totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 20,
+      requiredScorePercent:
+          (json['requiredScorePercent'] as num?)?.toInt() ?? 70,
+      questions: (json['questions'] as List<dynamic>? ?? [])
+          .map((e) => Exercise.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class PlacementTestSubmitResult {
+  final int attemptId;
+  final bool passed;
+  final int correctCount;
+  final int totalCount;
+  final int scorePercent;
+  final int requiredPercent;
+  final bool unlockedSpringBoot;
+  final String? nextRetryDate;
+  final int beansAwarded;
+  final int totalBeans;
+  final double beansMultiplier;
+  final UserBadge? awardedBadge;
+  final List<String> weakTopics;
+  final List<ExamQuestionResult> questionResults;
+
+  PlacementTestSubmitResult({
+    required this.attemptId,
+    required this.passed,
+    required this.correctCount,
+    required this.totalCount,
+    required this.scorePercent,
+    required this.requiredPercent,
+    required this.unlockedSpringBoot,
+    this.nextRetryDate,
+    this.beansAwarded = 0,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
+    this.awardedBadge,
+    this.weakTopics = const [],
+    this.questionResults = const [],
+  });
+
+  factory PlacementTestSubmitResult.fromJson(Map<String, dynamic> json) {
+    return PlacementTestSubmitResult(
+      attemptId: (json['attemptId'] as num).toInt(),
+      passed: json['passed'] as bool? ?? false,
+      correctCount: (json['correctCount'] as num?)?.toInt() ?? 0,
+      totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
+      scorePercent: (json['scorePercent'] as num?)?.toInt() ?? 0,
+      requiredPercent: (json['requiredPercent'] as num?)?.toInt() ?? 70,
+      unlockedSpringBoot: json['unlockedSpringBoot'] as bool? ?? false,
+      nextRetryDate: json['nextRetryDate'] as String?,
+      beansAwarded: (json['beansAwarded'] as num?)?.toInt() ?? 0,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
+      awardedBadge: json['awardedBadge'] != null
+          ? UserBadge.fromJson(json['awardedBadge'] as Map<String, dynamic>)
+          : null,
+      weakTopics: (json['weakTopics'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
           .toList(),
       questionResults: (json['questionResults'] as List<dynamic>? ?? [])
           .map((e) => ExamQuestionResult.fromJson(e as Map<String, dynamic>))

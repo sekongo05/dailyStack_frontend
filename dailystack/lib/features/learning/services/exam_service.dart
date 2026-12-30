@@ -58,4 +58,55 @@ class ExamService {
     }
     return apiRes.data!;
   }
+
+  Future<PlacementTestStatusDetail> getSpringBootPlacementStatus() async {
+    final res = await _client.dio.get('/exams/spring-boot-placement/status');
+    final apiRes = ApiResponse<PlacementTestStatusDetail>.fromJson(
+      res.data as Map<String, dynamic>,
+      (d) => PlacementTestStatusDetail.fromJson(d as Map<String, dynamic>),
+    );
+    if (!apiRes.success || apiRes.data == null) {
+      throw ApiException(
+        apiRes.message ?? 'Impossible de charger le statut du test global.',
+      );
+    }
+    return apiRes.data!;
+  }
+
+  Future<PlacementTestStartData> startSpringBootPlacement() async {
+    final res = await _client.dio.post('/exams/spring-boot-placement/start');
+    final apiRes = ApiResponse<PlacementTestStartData>.fromJson(
+      res.data as Map<String, dynamic>,
+      (d) => PlacementTestStartData.fromJson(d as Map<String, dynamic>),
+    );
+    if (!apiRes.success || apiRes.data == null) {
+      throw ApiException(
+        apiRes.message ?? 'Impossible de démarrer le test global.',
+      );
+    }
+    return apiRes.data!;
+  }
+
+  Future<PlacementTestSubmitResult> submitSpringBootPlacement({
+    required int attemptId,
+    required List<Map<String, dynamic>> answers,
+  }) async {
+    final res = await _client.dio.post(
+      '/exams/spring-boot-placement/submit',
+      data: {
+        'attemptId': attemptId,
+        'answers': answers,
+      },
+    );
+    final apiRes = ApiResponse<PlacementTestSubmitResult>.fromJson(
+      res.data as Map<String, dynamic>,
+      (d) => PlacementTestSubmitResult.fromJson(d as Map<String, dynamic>),
+    );
+    if (!apiRes.success || apiRes.data == null) {
+      throw ApiException(
+        apiRes.message ?? 'Impossible de soumettre le test global.',
+      );
+    }
+    return apiRes.data!;
+  }
 }

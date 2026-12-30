@@ -16,6 +16,7 @@ import '../../features/home/screens/guide_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learning/screens/chapter_exam_screen.dart';
 import '../../features/learning/screens/lesson_detail_screen.dart';
+import '../../features/learning/screens/spring_boot_placement_screen.dart';
 import '../../features/learning/screens/tracks_screen.dart';
 import '../../features/practice/screens/exercises_screen.dart';
 import '../../features/practice/screens/leaderboard_screen.dart';
@@ -74,6 +75,10 @@ class AppRouter {
           }
           return ChapterExamScreen(chapterLevel: level);
         },
+      ),
+      GoRoute(
+        path: '/exams/spring-boot-placement',
+        builder: (context, state) => const SpringBootPlacementScreen(),
       ),
       GoRoute(
         path: '/notifications',

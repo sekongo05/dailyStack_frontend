@@ -92,5 +92,45 @@ void main() {
       expect(result.beansAwarded, 75);
       expect(result.awardedBadge?.code, 'CHAPTER_1_JAVA_BUILDER');
     });
+
+    test('PlacementTestStatusDetail and PlacementTestSubmitResult parse cleanly', () {
+      final status = PlacementTestStatusDetail.fromJson({
+        'status': 'COOLDOWN',
+        'requiredScorePercent': 70,
+        'questionCount': 20,
+        'cooldownDaysOnFail': 3,
+        'lastScorePercent': 55,
+        'nextRetryDate': '2027-01-02',
+        'weakTopics': ['Classes enveloppes et autoboxing', 'Les annotations Java'],
+      });
+
+      expect(status.status, PlacementTestStatus.COOLDOWN);
+      expect(status.cooldownDaysOnFail, 3);
+      expect(status.weakTopics.length, 2);
+
+      final submit = PlacementTestSubmitResult.fromJson({
+        'attemptId': 3,
+        'passed': true,
+        'correctCount': 16,
+        'totalCount': 20,
+        'scorePercent': 80,
+        'requiredPercent': 70,
+        'unlockedSpringBoot': true,
+        'beansAwarded': 50,
+        'totalBeans': 50,
+        'beansMultiplier': 1.0,
+        'awardedBadge': {
+          'code': 'SPRING_BOOT_FAST_TRACK',
+          'title': 'Passeport Spring Boot',
+          'subtitle': 'Accès direct Spring Boot débloqué par le Test Global Java (≥ 70 %)',
+          'iconKey': 'rocket',
+          'unlocked': true,
+        },
+      });
+
+      expect(submit.passed, true);
+      expect(submit.unlockedSpringBoot, true);
+      expect(submit.awardedBadge?.title, 'Passeport Spring Boot');
+    });
   });
 }
