@@ -110,6 +110,9 @@ class EvaluationResult {
   final double conceptScoreRatio;
   final String? nextReviewDate;
   final int? reviewIntervalDays;
+  final LivesStatus? livesStatus;
+  final bool lifeLost;
+  final bool lifeRecovered;
 
   EvaluationResult({
     required this.exerciseId,
@@ -123,6 +126,9 @@ class EvaluationResult {
     required this.conceptScoreRatio,
     this.nextReviewDate,
     this.reviewIntervalDays,
+    this.livesStatus,
+    this.lifeLost = false,
+    this.lifeRecovered = false,
   });
 
   factory EvaluationResult.fromJson(Map<String, dynamic> json) {
@@ -144,6 +150,11 @@ class EvaluationResult {
       conceptScoreRatio: (json['conceptScoreRatio'] as num?)?.toDouble() ?? 0.0,
       nextReviewDate: json['nextReviewDate'] as String?,
       reviewIntervalDays: (json['reviewIntervalDays'] as num?)?.toInt(),
+      livesStatus: json['livesStatus'] != null
+          ? LivesStatus.fromJson(json['livesStatus'] as Map<String, dynamic>)
+          : null,
+      lifeLost: json['lifeLost'] as bool? ?? false,
+      lifeRecovered: json['lifeRecovered'] as bool? ?? false,
     );
   }
 
@@ -161,7 +172,64 @@ class EvaluationResult {
         if (nextReviewDate != null) 'nextReviewDate': nextReviewDate,
         if (reviewIntervalDays != null)
           'reviewIntervalDays': reviewIntervalDays,
+        if (livesStatus != null) 'livesStatus': livesStatus!.toJson(),
+        'lifeLost': lifeLost,
+        'lifeRecovered': lifeRecovered,
       };
+}
+
+class LivesStatus {
+  final int currentLives;
+  final int maxLives;
+  final int regenIntervalMinutes;
+  final int secondsUntilNextLife;
+  final int secondsUntilFull;
+  final int dailyRecoveriesUsed;
+  final int dailyRecoveriesMax;
+
+  const LivesStatus({
+    this.currentLives = 5,
+    this.maxLives = 5,
+    this.regenIntervalMinutes = 144,
+    this.secondsUntilNextLife = 0,
+    this.secondsUntilFull = 0,
+    this.dailyRecoveriesUsed = 0,
+    this.dailyRecoveriesMax = 2,
+  });
+
+  factory LivesStatus.fromJson(Map<String, dynamic> json) {
+    return LivesStatus(
+      currentLives: (json['currentLives'] as num?)?.toInt() ?? 5,
+      maxLives: (json['maxLives'] as num?)?.toInt() ?? 5,
+      regenIntervalMinutes: (json['regenIntervalMinutes'] as num?)?.toInt() ?? 144,
+      secondsUntilNextLife: (json['secondsUntilNextLife'] as num?)?.toInt() ?? 0,
+      secondsUntilFull: (json['secondsUntilFull'] as num?)?.toInt() ?? 0,
+      dailyRecoveriesUsed: (json['dailyRecoveriesUsed'] as num?)?.toInt() ?? 0,
+      dailyRecoveriesMax: (json['dailyRecoveriesMax'] as num?)?.toInt() ?? 2,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'currentLives': currentLives,
+        'maxLives': maxLives,
+        'regenIntervalMinutes': regenIntervalMinutes,
+        'secondsUntilNextLife': secondsUntilNextLife,
+        'secondsUntilFull': secondsUntilFull,
+        'dailyRecoveriesUsed': dailyRecoveriesUsed,
+        'dailyRecoveriesMax': dailyRecoveriesMax,
+      };
+
+  bool get isFull => currentLives >= maxLives;
+  bool get isEmpty => currentLives <= 0;
+  bool get canRecoverToday => dailyRecoveriesUsed < dailyRecoveriesMax;
+
+  String get formattedNextLife {
+    if (isFull || secondsUntilNextLife <= 0) return 'Plein';
+    final hours = secondsUntilNextLife ~/ 3600;
+    final minutes = (secondsUntilNextLife % 3600) ~/ 60;
+    if (hours > 0) return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
+    return '${minutes.clamp(1, 59)} min';
+  }
 }
 
 class ConceptMasterySummary {

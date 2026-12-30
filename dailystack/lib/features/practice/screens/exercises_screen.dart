@@ -30,8 +30,13 @@ String sanitizeQuizMarkdown(String raw) {
 
 class ExercisesScreen extends ConsumerStatefulWidget {
   final int lessonId;
+  final bool recoveryMode;
 
-  const ExercisesScreen({super.key, required this.lessonId});
+  const ExercisesScreen({
+    super.key,
+    required this.lessonId,
+    this.recoveryMode = false,
+  });
 
   @override
   ConsumerState<ExercisesScreen> createState() => _ExercisesScreenState();
@@ -55,6 +60,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   bool _isValidatingLesson = false;
   bool _isLoading = true;
   bool _isSubmitting = false;
+  LivesStatus? _livesStatus;
   String? _error;
 
   @override
@@ -75,14 +81,19 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       _error = null;
     });
     try {
-      final list = await ref
-          .read(practiceServiceProvider)
-          .getExercisesForLesson(widget.lessonId);
+      final service = ref.read(practiceServiceProvider);
+      final results = await Future.wait([
+        service.getExercisesForLesson(widget.lessonId),
+        service.getLivesStatus().catchError((_) => const LivesStatus()),
+      ]);
+      final list = results[0] as List<Exercise>;
+      final lives = results[1] as LivesStatus;
       final finalList = list.where((e) => !e.inlineCheck).toList();
       final activeExercises = finalList.isNotEmpty ? finalList : list;
       if (!mounted) return;
       setState(() {
         _exercises = activeExercises;
+        _livesStatus = lives;
         _initialExerciseCount = activeExercises.length;
         _masteredExerciseIds.clear();
         _currentIndex = 0;
@@ -149,11 +160,15 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             orderedOptionIds: orderedIds,
             submittedText: textAnswer,
             confidenceLevel: 2,
+            recoveryMode: widget.recoveryMode,
           );
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() {
         _result = result;
+        if (result.livesStatus != null) {
+          _livesStatus = result.livesStatus;
+        }
         if (result.correct) {
           if (_masteredExerciseIds.add(exercise.id)) {
             _earnedPoints += result.scoreEarned;
@@ -169,7 +184,14 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           }
         }
       });
-    } catch (_) {
+    } catch (e) {
+      if (e.toString().contains('LIVES_DEPLETED')) {
+        if (!mounted) return;
+        setState(() {
+          _livesStatus = const LivesStatus(currentLives: 0);
+        });
+        return;
+      }
       await ref.read(offlineSyncProvider.notifier).queueAttempt(
             exerciseId: exercise.id,
             selectedOptionId: selectedOpt,
@@ -377,6 +399,14 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       setState(() => _selectedOptionId = options[idx].id);
     }
 
+    if (!widget.recoveryMode &&
+        _livesStatus != null &&
+        _livesStatus!.isEmpty &&
+        _result == null &&
+        !exercise.inlineCheck) {
+      return _buildFocusEnergyDepletedScreen(context, _livesStatus!);
+    }
+
     final shouldConfirmExit =
         !_sessionFinished && (_currentIndex > 0 || _result != null);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
@@ -435,6 +465,23 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       appBar: AppBar(
         title: Text('Défi ${_currentIndex + 1} sur ${_exercises.length}'),
         actions: [
+          if (_livesStatus != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Center(
+                child: TagPill(
+                  label: widget.recoveryMode
+                      ? 'Récup. +1'
+                      : '${_livesStatus!.currentLives}/${_livesStatus!.maxLives}',
+                  color: widget.recoveryMode
+                      ? AppColors.success
+                      : _livesStatus!.isEmpty
+                          ? AppColors.error
+                          : AppColors.brand,
+                  icon: Icons.bolt_rounded,
+                ),
+              ),
+            ),
           IconButton(
             tooltip: 'Relire la leçon',
             icon: const Icon(Icons.menu_book_outlined),
@@ -907,6 +954,70 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     );
   }
 
+  Widget _buildFocusEnergyDepletedScreen(
+    BuildContext context,
+    LivesStatus status,
+  ) {
+    final tokens = context.tokens;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Énergie Focus épuisée')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: SurfaceCard(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(
+                    child: IconTile(
+                      icon: Icons.bolt_rounded,
+                      color: AppColors.error,
+                      size: 56,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Plus d\'Énergie Focus (0/${status.maxLives})',
+                    textAlign: TextAlign.center,
+                    style: context.text.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Prochaine recharge automatique (+1) dans ${status.formattedNextLife}. '
+                    'Vous pouvez relire le cours gratuitement ou réviser une notion pour regagner +1 Énergie.',
+                    textAlign: TextAlign.center,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: tokens.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (status.canRecoverToday) ...[
+                    PrimaryButton(
+                      label: 'Réviser pour regagner +1 Énergie',
+                      icon: Icons.replay_rounded,
+                      onPressed: () => context.go('/reviews'),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  OutlinedButton.icon(
+                    onPressed: () => context.pop(),
+                    icon: const Icon(Icons.menu_book_outlined, size: 18),
+                    label: const Text('Relire le cours gratuitement'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSummaryScreen(BuildContext context) {
     final totalCount =
         _initialExerciseCount > 0 ? _initialExerciseCount : _exercises.length;
@@ -1162,6 +1273,18 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (result.lifeLost)
+                        const TagPill(
+                          label: '-1 Énergie',
+                          color: AppColors.error,
+                          icon: Icons.bolt_rounded,
+                        )
+                      else if (result.lifeRecovered)
+                        const TagPill(
+                          label: '+1 Énergie',
+                          color: AppColors.success,
+                          icon: Icons.bolt_rounded,
+                        ),
                       if (onRetry != null)
                         TextButton.icon(
                           onPressed: onRetry,

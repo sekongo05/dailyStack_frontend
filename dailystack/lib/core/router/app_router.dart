@@ -62,7 +62,8 @@ class AppRouter {
           if (id == null) {
             return _InvalidRouteScreen(onBack: () => context.go('/home'));
           }
-          return ExercisesScreen(lessonId: id);
+          final recovery = state.uri.queryParameters['recovery'] == 'true';
+          return ExercisesScreen(lessonId: id, recoveryMode: recovery);
         },
       ),
       GoRoute(
