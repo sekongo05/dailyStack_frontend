@@ -179,6 +179,13 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         }
       });
     } catch (e) {
+      if (e is ApiException &&
+          e.statusCode == 403 &&
+          e.message.contains('REREAD_REQUIRED')) {
+        if (!mounted) return;
+        setState(() => _rereadRequired = true);
+        return;
+      }
       await ref.read(offlineSyncProvider.notifier).queueAttempt(
             exerciseId: exercise.id,
             selectedOptionId: selectedOpt,

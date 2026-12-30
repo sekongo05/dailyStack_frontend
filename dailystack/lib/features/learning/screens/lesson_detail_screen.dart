@@ -220,6 +220,9 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     final savedStepIndex = stepIndexForSection(groupedSteps, savedSectionIndex);
 
     if (!mounted) return;
+    final wasRereadRequired = _rereadRequired;
+    final needReread = detail.userProgress?.rereadRequired ?? false;
+    final enteredReread = needReread && !wasRereadRequired;
     setState(() {
       _lesson = detail;
       _sections = sorted;
@@ -227,8 +230,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       if (!preserveViewport || _stepKeys.length != groupedSteps.length) {
         _stepKeys = List.generate(groupedSteps.length, (_) => GlobalKey());
       }
-      final needReread = detail.userProgress?.rereadRequired ?? false;
-      if (!preserveViewport) {
+      if (!preserveViewport || enteredReread) {
         _scrollRatio = needReread ? 0.0 : savedRatio;
         _currentCardIndex = needReread ? 0 : savedStepIndex;
         _visitedStepIndices
@@ -245,7 +247,13 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     });
     _loadInlineCheck();
 
-    if (!preserveViewport && savedRatio > 0) {
+    if (enteredReread) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(0.0);
+        }
+      });
+    } else if (!preserveViewport && savedRatio > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_scrollController.hasClients) return;
         final maxExtent = _scrollController.position.maxScrollExtent;
