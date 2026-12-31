@@ -427,7 +427,9 @@ class _TakeawayCheckRow extends StatelessWidget {
   }
 }
 
-/// Cadre éditorial clair dédié aux schémas ASCII de la section `ILLUSTRATIONS`.
+/// Cadre éditorial natif dédié aux schémas de la section `ILLUSTRATIONS`.
+/// Transforme automatiquement les arbres (`+-->`), flux (`->` / `-->`) et boîtes
+/// ASCII (`+---+`) en cartes visuelles lisibles sur mobile sans rétrécissement.
 class MentalDiagramCard extends StatefulWidget {
   final String diagramText;
   final Color accentColor;
@@ -442,6 +444,22 @@ class MentalDiagramCard extends StatefulWidget {
   State<MentalDiagramCard> createState() => _MentalDiagramCardState();
 }
 
+enum _DiagramKind { tree, sequence, flow, structured }
+
+class _DiagramItem {
+  final String? badge;
+  final String title;
+  final String? detail;
+  final bool isArrowDown;
+
+  const _DiagramItem({
+    this.badge,
+    required this.title,
+    this.detail,
+    this.isArrowDown = false,
+  });
+}
+
 class _MentalDiagramCardState extends State<MentalDiagramCard> {
   void _openFullScreenZoom(BuildContext context) {
     showDialog<void>(
@@ -449,14 +467,14 @@ class _MentalDiagramCardState extends State<MentalDiagramCard> {
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Schéma mental'),
+            title: const Text('Schéma original'),
             leading: IconButton(
               icon: const Icon(Icons.close_rounded),
               onPressed: () => Navigator.of(ctx).pop(),
             ),
           ),
           body: InteractiveViewer(
-            minScale: 0.6,
+            minScale: 0.5,
             maxScale: 3.5,
             boundaryMargin: const EdgeInsets.all(48),
             child: Center(
@@ -478,14 +496,198 @@ class _MentalDiagramCardState extends State<MentalDiagramCard> {
     );
   }
 
+  ({
+    _DiagramKind kind,
+    String? heading,
+    List<_DiagramItem> items,
+    List<String> cleanLines,
+  }) _parseDiagram(String raw) {
+    final lines = raw
+        .split('\n')
+        .map((l) => l.trimRight())
+        .where((l) => l.trim().isNotEmpty)
+        .toList();
+
+    if (lines.isEmpty) {
+      return (
+        kind: _DiagramKind.structured,
+        heading: null,
+        items: const [],
+        cleanLines: const [],
+      );
+    }
+
+    // 1. Détection d'un arbre de décision (+--> / |-- / └── / ├──)
+    final branchLines = lines
+        .where((l) => RegExp(r'^\s*(?:\+-->|\|-->|├──|└──|\|--)').hasMatch(l))
+        .toList();
+    if (branchLines.length >= 2) {
+      final firstNonBranch = lines.firstWhere(
+        (l) => !RegExp(r'^\s*(?:\||└|├|\+--)').hasMatch(l),
+        orElse: () => '',
+      );
+      final items = <_DiagramItem>[];
+      for (final bl in branchLines) {
+        final cleaned = bl
+            .replaceFirst(RegExp(r'^\s*(?:\+-->|\|-->|├──|└──|\|--+)\s*'), '')
+            .trim();
+        final arrowSplit = cleaned.split(RegExp(r'\s*-{2,}>\s*|\s*→\s*'));
+        if (arrowSplit.length >= 2) {
+          items.add(
+            _DiagramItem(
+              title: arrowSplit.first.trim(),
+              detail: arrowSplit.sublist(1).join(' → ').trim(),
+            ),
+          );
+        } else {
+          items.add(_DiagramItem(title: cleaned));
+        }
+      }
+      return (
+        kind: _DiagramKind.tree,
+        heading: firstNonBranch.isNotEmpty ? firstNonBranch.trim() : null,
+        items: items,
+        cleanLines: const [],
+      );
+    }
+
+    // 2. Détection d'un diagramme de séquence (|--- msg --->| ou |<-- msg ---|)
+    final seqLines = lines
+        .where((l) => RegExp(r'\|[-<=]{2,}|[-=]{2,}>\|').hasMatch(l))
+        .toList();
+    if (seqLines.length >= 2) {
+      final heading = lines
+          .where((l) => !l.contains('|') && !l.contains('---'))
+          .take(1)
+          .join(' ')
+          .trim();
+      final items = <_DiagramItem>[];
+      for (final sl in seqLines) {
+        final msg = sl
+            .replaceAll(RegExp(r'[|<>]+'), ' ')
+            .replaceAll(RegExp(r'[-=]{2,}'), ' ')
+            .replaceAll(RegExp(r'\s{2,}'), ' · ')
+            .trim();
+        if (msg.isNotEmpty) {
+          items.add(
+            _DiagramItem(
+              badge: '${items.length + 1}',
+              title: msg,
+            ),
+          );
+        }
+      }
+      if (items.isNotEmpty) {
+        return (
+          kind: _DiagramKind.sequence,
+          heading: heading.isNotEmpty ? heading : null,
+          items: items,
+          cleanLines: const [],
+        );
+      }
+    }
+
+    // 3. Détection d'un flux vertical/horizontal propre (ex. [ A ] -> [ B ] -> [ C ])
+    final nonBorderLines = lines
+        .where((l) => !RegExp(r'^\s*[+\-=|─┌┐└┘┬┴┼\s]+$').hasMatch(l))
+        .toList();
+    if (nonBorderLines.length >= 2 && nonBorderLines.length <= 10) {
+      final hasVerticalArrows = lines.any((l) => l.trim() == 'v' || l.trim() == '↓');
+      if (hasVerticalArrows) {
+        final items = <_DiagramItem>[];
+        for (final l in nonBorderLines) {
+          final t = l.trim();
+          if (t == 'v' || t == '↓' || t == '|') continue;
+          final cleaned = t
+              .replaceAll(RegExp(r'^\[|\]$'), '')
+              .replaceAll(RegExp(r'\s*<--\s*'), ' · ')
+              .trim();
+          if (cleaned.isNotEmpty) {
+            items.add(
+              _DiagramItem(
+                badge: '${items.length + 1}',
+                title: cleaned,
+                isArrowDown: true,
+              ),
+            );
+          }
+        }
+        if (items.length >= 2) {
+          return (
+            kind: _DiagramKind.flow,
+            heading: null,
+            items: items,
+            cleanLines: const [],
+          );
+        }
+      }
+    }
+
+    if (nonBorderLines.length == 1 &&
+        RegExp(r'-{1,}>|→').hasMatch(nonBorderLines.first)) {
+      final parts = nonBorderLines.first
+          .split(RegExp(r'\s*-{1,}>\s*|\s*→\s*'))
+          .map((p) => p.replaceAll(RegExp(r'^\[|\]$'), '').trim())
+          .where((p) => p.isNotEmpty)
+          .toList();
+      if (parts.length >= 2) {
+        final items = [
+          for (var i = 0; i < parts.length; i++)
+            _DiagramItem(
+              badge: '${i + 1}',
+              title: parts[i],
+              isArrowDown: true,
+            ),
+        ];
+        return (
+          kind: _DiagramKind.flow,
+          heading: null,
+          items: items,
+          cleanLines: const [],
+        );
+      }
+    }
+
+    // 4. Nettoyage propre des bordures ASCII (+---+ et |) pour affichage structuré lisible
+    final cleanedLines = <String>[];
+    for (final line in lines) {
+      if (RegExp(r'^\s*[+\-=─┌┐└┘┬┴┼\s]+$').hasMatch(line)) {
+        continue;
+      }
+      var clean = line
+          .replaceAll(RegExp(r'^\s*\|\s*'), '')
+          .replaceAll(RegExp(r'\s*\|\s*$'), '')
+          .replaceAll(RegExp(r'\s*\|\s*'), '  ·  ')
+          .replaceAll(RegExp(r'-{3,}>'), '→')
+          .replaceAll(RegExp(r'<-{3,}'), '←')
+          .replaceAll(RegExp(r'={3,}>'), '⇒')
+          .replaceAll(RegExp(r'<={3,}'), '⇐')
+          .replaceAll(RegExp(r'\s{3,}'), '  ')
+          .trim();
+      if (clean.isNotEmpty) {
+        cleanedLines.add(clean);
+      }
+    }
+
+    return (
+      kind: _DiagramKind.structured,
+      heading: null,
+      items: const [],
+      cleanLines: cleanedLines.isNotEmpty ? cleanedLines : lines,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final parsed = _parseDiagram(widget.diagramText);
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: context.palette.surfaceAlt,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: context.palette.border),
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md + 2),
+        border: Border.all(color: widget.accentColor.withValues(alpha: 0.28)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -499,7 +701,9 @@ class _MentalDiagramCardState extends State<MentalDiagramCard> {
             decoration: BoxDecoration(
               color: widget.accentColor.withValues(alpha: 0.08),
               border: Border(
-                bottom: BorderSide(color: context.palette.border),
+                bottom: BorderSide(
+                  color: widget.accentColor.withValues(alpha: 0.18),
+                ),
               ),
             ),
             child: Row(
@@ -512,7 +716,7 @@ class _MentalDiagramCardState extends State<MentalDiagramCard> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'SCHÉMA MENTAL',
+                    'SCHÉMA VISUEL',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.labelSmall?.copyWith(
@@ -556,21 +760,216 @@ class _MentalDiagramCardState extends State<MentalDiagramCard> {
           ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topLeft,
-              child: SelectableText(
-                widget.diagramText,
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 12.5,
-                  height: 1.5,
-                  color: context.tokens.textPrimary,
-                ),
-              ),
-            ),
+            child: switch (parsed.kind) {
+              _DiagramKind.tree => _buildTreeBody(context, tokens, parsed),
+              _DiagramKind.sequence || _DiagramKind.flow =>
+                _buildFlowBody(context, tokens, parsed),
+              _DiagramKind.structured =>
+                _buildStructuredBody(context, tokens, parsed.cleanLines),
+            },
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTreeBody(
+    BuildContext context,
+    AppThemeTokens tokens,
+    ({
+      _DiagramKind kind,
+      String? heading,
+      List<_DiagramItem> items,
+      List<String> cleanLines,
+    }) parsed,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (parsed.heading != null && parsed.heading!.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: widget.accentColor.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Text(
+              parsed.heading!,
+              style: context.text.titleSmall?.copyWith(
+                color: widget.accentColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        for (var i = 0; i < parsed.items.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: tokens.surfaceAlt,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: Border(
+                left: BorderSide(color: widget.accentColor, width: 3),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  parsed.items[i].title,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (parsed.items[i].detail != null &&
+                    parsed.items[i].detail!.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.subdirectory_arrow_right_rounded,
+                        size: 16,
+                        color: widget.accentColor,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          parsed.items[i].detail!,
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: widget.accentColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildFlowBody(
+    BuildContext context,
+    AppThemeTokens tokens,
+    ({
+      _DiagramKind kind,
+      String? heading,
+      List<_DiagramItem> items,
+      List<String> cleanLines,
+    }) parsed,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (parsed.heading != null && parsed.heading!.isNotEmpty) ...[
+          Text(
+            parsed.heading!,
+            style: context.text.labelLarge?.copyWith(
+              color: tokens.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        for (var i = 0; i < parsed.items.length; i++) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: tokens.surfaceAlt,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: widget.accentColor.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    parsed.items[i].badge ?? '${i + 1}',
+                    style: AppTheme.monoStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: widget.accentColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    parsed.items[i].title,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (i < parsed.items.length - 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Center(
+                child: Icon(
+                  Icons.arrow_downward_rounded,
+                  size: 16,
+                  color: widget.accentColor.withValues(alpha: 0.75),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildStructuredBody(
+    BuildContext context,
+    AppThemeTokens tokens,
+    List<String> cleanLines,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < cleanLines.length; i++) ...[
+          if (i > 0) const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: i == 0
+                  ? widget.accentColor.withValues(alpha: 0.08)
+                  : tokens.surfaceAlt,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              cleanLines[i],
+              style: (i == 0
+                      ? context.text.labelLarge?.copyWith(
+                          color: widget.accentColor,
+                          fontWeight: FontWeight.w700,
+                        )
+                      : context.text.bodyMedium?.copyWith(
+                          color: tokens.textPrimary,
+                          height: 1.45,
+                        )),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

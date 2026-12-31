@@ -539,10 +539,12 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   ) {
     final cleaned = _cleanSectionMarkdown(section.contentMarkdown);
     final isIllustration = section.sectionType == SectionType.ILLUSTRATIONS;
-    final flows = _extractArchitectureFlows(
-      cleaned,
-      isIllustrationSection: isIllustration,
-    );
+    final flows = isIllustration
+        ? const <List<String>>[]
+        : _extractArchitectureFlows(
+            cleaned,
+            isIllustrationSection: false,
+          );
     final segments = _segmentCallouts(cleaned);
 
     final builders = <String, MarkdownElementBuilder>{

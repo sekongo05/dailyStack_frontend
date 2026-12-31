@@ -130,8 +130,10 @@ void main() {
         ),
       );
 
-      expect(find.text('SCHÉMA MENTAL'), findsOneWidget);
-      expect(find.text('Client ---> Controller ---> Service'), findsOneWidget);
+      expect(find.text('SCHÉMA VISUEL'), findsOneWidget);
+      expect(find.text('Client'), findsOneWidget);
+      expect(find.text('Controller'), findsOneWidget);
+      expect(find.text('Service'), findsOneWidget);
     });
   });
 }
