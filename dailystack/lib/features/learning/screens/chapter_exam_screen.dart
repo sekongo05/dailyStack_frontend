@@ -157,27 +157,66 @@ class _ChapterExamScreenState extends ConsumerState<ChapterExamScreen> {
     return _selectedOptionByExId[q.id] != null;
   }
 
+  Future<void> _confirmLeaveIfActive() async {
+    final isActive = _examData != null && _submitResult == null;
+    if (!isActive) {
+      if (mounted) context.pop();
+      return;
+    }
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Quitter l’examen en cours ?'),
+        content: const Text(
+          'Votre tentative reste active avec exactement les mêmes 15 questions lorsque vous reviendrez.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Continuer l’examen'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Quitter'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final isActiveExam = _examData != null && _submitResult == null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Examen · Chapitre ${widget.chapterLevel}'),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
+    return PopScope(
+      canPop: !isActiveExam,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && isActiveExam) {
+          _confirmLeaveIfActive();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('Examen · Chapitre ${widget.chapterLevel}'),
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            onPressed: _confirmLeaveIfActive,
+          ),
         ),
+        body: _isLoading
+            ? const AppLoadingView(message: 'Chargement de l’examen...')
+            : _error != null
+                ? AppErrorView(message: _error!, onRetry: _loadStatus)
+                : _submitResult != null
+                    ? _buildResultView(context, tokens, _submitResult!)
+                    : _examData != null
+                        ? _buildActiveExam(context, tokens, _examData!)
+                        : _buildBriefingView(context, tokens, _statusDetail!),
       ),
-      body: _isLoading
-          ? const AppLoadingView(message: 'Chargement de l’examen...')
-          : _error != null
-              ? AppErrorView(message: _error!, onRetry: _loadStatus)
-              : _submitResult != null
-                  ? _buildResultView(context, tokens, _submitResult!)
-                  : _examData != null
-                      ? _buildActiveExam(context, tokens, _examData!)
-                      : _buildBriefingView(context, tokens, _statusDetail!),
     );
   }
 

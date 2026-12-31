@@ -153,27 +153,66 @@ class _SpringBootPlacementScreenState
     return _selectedOptionByExId[q.id] != null;
   }
 
+  Future<void> _confirmLeaveIfActive() async {
+    final isActive = _startData != null && _submitResult == null;
+    if (!isActive) {
+      if (mounted) context.pop();
+      return;
+    }
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Quitter le Test Global ?'),
+        content: const Text(
+          'Votre session reste enregistrée avec exactement les mêmes 20 questions lorsque vous reviendrez.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Continuer le test'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Quitter'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final isActiveTest = _startData != null && _submitResult == null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Test Global · Accès Spring Boot'),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
+    return PopScope(
+      canPop: !isActiveTest,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && isActiveTest) {
+          _confirmLeaveIfActive();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Test Global · Accès Spring Boot'),
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            onPressed: _confirmLeaveIfActive,
+          ),
         ),
+        body: _isLoading
+            ? const AppLoadingView(message: 'Chargement du test global...')
+            : _error != null
+                ? AppErrorView(message: _error!, onRetry: _loadStatus)
+                : _submitResult != null
+                    ? _buildResultView(context, tokens, _submitResult!)
+                    : _startData != null
+                        ? _buildActiveTest(context, tokens, _startData!)
+                        : _buildBriefingView(context, tokens, _statusDetail!),
       ),
-      body: _isLoading
-          ? const AppLoadingView(message: 'Chargement du test global...')
-          : _error != null
-              ? AppErrorView(message: _error!, onRetry: _loadStatus)
-              : _submitResult != null
-                  ? _buildResultView(context, tokens, _submitResult!)
-                  : _startData != null
-                      ? _buildActiveTest(context, tokens, _startData!)
-                      : _buildBriefingView(context, tokens, _statusDetail!),
     );
   }
 
