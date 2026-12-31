@@ -731,7 +731,7 @@ class _SyncingPill extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            'Synchronisation…',
+            'Mise à jour…',
             style: context.text.labelSmall?.copyWith(
               fontSize: 11,
               color: AppColors.brand,

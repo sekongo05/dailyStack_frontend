@@ -123,12 +123,12 @@ class OfflineBanner extends StatelessWidget {
     final label = !isOnline
         ? (hasPending
             ? (pendingCount > 0
-                ? 'Données stockées localement - en attente de synchronisation ($pendingCount)'
-                : 'Données stockées localement - en attente de synchronisation')
+                ? 'Progrès gardés au chaud • Envoi dès le retour du réseau ($pendingCount)'
+                : 'Progrès gardés au chaud • Envoi dès le retour du réseau')
             : 'Mode hors ligne • Vos leçons enregistrées restent disponibles')
         : (isSyncing
-            ? 'Synchronisation de $pendingCount action(s) en cours…'
-            : '$pendingCount action(s) en attente de synchronisation');
+            ? 'Enregistrement de vos progrès ($pendingCount)…'
+            : 'Vos progrès sont prêts à être envoyés ($pendingCount)');
 
     return Container(
       width: double.infinity,
@@ -160,7 +160,7 @@ class OfflineBanner extends StatelessWidget {
                 minimumSize: const Size(44, 36),
               ),
               onPressed: onSyncNow,
-              child: const Text('Synchroniser'),
+              child: const Text('Envoyer'),
             ),
         ],
       ),

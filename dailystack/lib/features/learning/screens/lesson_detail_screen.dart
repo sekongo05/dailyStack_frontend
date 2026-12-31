@@ -355,7 +355,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Données stockées localement - en attente de synchronisation',
+              'Bravo ! Progrès sauvegardés sur votre appareil, envoi automatique dès que possible.',
             ),
           ),
         );

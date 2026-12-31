@@ -187,7 +187,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Données stockées localement - en attente de synchronisation',
+            'Réponse enregistrée sur votre appareil, envoi automatique dès que possible.',
           ),
         ),
       );
