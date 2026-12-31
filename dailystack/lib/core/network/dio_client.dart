@@ -161,8 +161,16 @@ class _AuthInterceptor extends Interceptor {
       err.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
       final retried = await _dio.fetch(err.requestOptions);
       return handler.resolve(retried);
+    } on DioException catch (refreshErr) {
+      final status = refreshErr.response?.statusCode;
+      if (status == 400 || status == 401 || status == 403 || status == 404) {
+        await _expireSession();
+      }
+      if (!completer.isCompleted) {
+        completer.complete(null);
+      }
+      return handler.next(err);
     } catch (_) {
-      await _expireSession();
       if (!completer.isCompleted) {
         completer.complete(null);
       }
