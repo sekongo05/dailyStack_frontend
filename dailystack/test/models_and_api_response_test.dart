@@ -45,9 +45,7 @@ void main() {
       expect(res.data?.accessToken, 'access-123');
       expect(res.data?.user.preferences?.theme, ThemePreference.DARK);
       expect(res.data?.user.preferences?.textSize, TextSizePreference.LARGE);
-      expect(res.data?.user.preferences?.notifyReviews, isFalse);
-      expect(res.data?.user.preferences?.streakShields, 2);
-      expect(res.data?.user.streakShields, 2);
+      expect(res.data?.user.preferences?.notifyDailyLesson, isTrue);
     });
 
     test('LessonDetail round-trips toJson/fromJson for SQLite & Web cache', () {
@@ -85,29 +83,31 @@ void main() {
       expect(restored.sections.first.sectionType, SectionType.TITLE);
     });
 
-    test('EvaluationResult round-trips correctOrderedOptionIds & SM-2 fields', () {
+    test('EvaluationResult round-trips correctOrderedOptionIds & Beans fields', () {
       final eval = EvaluationResult.fromJson({
         'exerciseId': 7,
-        'correct': false,
+        'correct': true,
         'correctOrderedOptionIds': [14, 11, 13, 12],
-        'scoreEarned': 0,
+        'scoreEarned': 18,
+        'beansEarned': 27,
+        'totalBeans': 127,
+        'beansMultiplier': 1.5,
         'explanation': 'Commencez par valider le schéma avant le commit.',
-        'optionFeedback': 'Ordre incomplet.',
+        'optionFeedback': 'Exact !',
         'conceptMasteryLevel': 'IN_PROGRESS',
         'conceptScoreRatio': 0.5,
-        'nextReviewDate': '2026-11-30',
-        'reviewIntervalDays': 4,
       });
 
       final restored = EvaluationResult.fromJson(eval.toJson());
-      expect(restored.correct, isFalse);
+      expect(restored.correct, isTrue);
       expect(restored.correctOrderedOptionIds, [14, 11, 13, 12]);
-      expect(restored.nextReviewDate, '2026-11-30');
-      expect(restored.reviewIntervalDays, 4);
+      expect(restored.beansEarned, 27);
+      expect(restored.totalBeans, 127);
+      expect(restored.beansMultiplier, 1.5);
       expect(restored.conceptMasteryLevel, MasteryLevel.IN_PROGRESS);
     });
 
-    test('ProgressSummary & ActivityDay round-trip 12-week heatmap & shields', () {
+    test('ProgressSummary & ActivityDay round-trip 12-week heatmap & Beans', () {
       final summary = ProgressSummary.fromJson({
         'totalLessonsCompleted': 8,
         'totalNotionsMastered': 5,
@@ -115,10 +115,10 @@ void main() {
         'backendCompletionPercent': 65.0,
         'devopsCompletionPercent': 40.0,
         'exercisesSuccessRate': 88.5,
-        'streakDays': 9,
-        'streakShields': 2,
-        'shieldUsedRecently': true,
-        'dueReviewsCount': 1,
+        'streakDays': 10,
+        'bestStreakDays': 14,
+        'totalBeans': 240,
+        'beansMultiplier': 1.5,
         'notions': [
           {
             'conceptId': 1,
@@ -128,7 +128,6 @@ void main() {
             'masteryLevel': 'MASTERED',
             'scoreRatio': 1.0,
             'evaluationsCount': 3,
-            'nextReviewDate': '2026-12-10',
           }
         ],
         'activityCalendar': [
@@ -150,8 +149,9 @@ void main() {
       });
 
       final restored = ProgressSummary.fromJson(summary.toJson());
-      expect(restored.streakShields, 2);
-      expect(restored.shieldUsedRecently, isTrue);
+      expect(restored.totalBeans, 240);
+      expect(restored.beansMultiplier, 1.5);
+      expect(restored.bestStreakDays, 14);
       expect(restored.activityCalendar.length, 2);
       expect(restored.activityCalendar.first.primaryDomain, 'BACKEND');
       expect(restored.activityCalendar.last.primaryDomain, 'DEVOPS');
@@ -206,7 +206,8 @@ void main() {
           }
         ],
         'unreadNotificationsCount': 3,
-        'streakShields': 2,
+        'totalBeans': 180,
+        'beansMultiplier': 1.5,
       };
 
       final bootstrap = HomeBootstrap.fromJson(bootstrapJson);
@@ -216,7 +217,8 @@ void main() {
       expect(restored.tomorrowLessonPreview?.curriculumCode, 'D2.3');
       expect(restored.tomorrowLessonPreview?.domainCode, 'DEVOPS');
       expect(restored.unreadNotificationsCount, 3);
-      expect(restored.streakShields, 2);
+      expect(restored.totalBeans, 180);
+      expect(restored.beansMultiplier, 1.5);
       expect(restored.recentNews.first.relatedLessonId, 10);
       expect(restored.recentNews.first.relatedCurriculumCode, 'B2.3');
       expect(

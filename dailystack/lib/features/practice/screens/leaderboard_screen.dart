@@ -172,7 +172,7 @@ class _CurrentUserRankBanner extends StatelessWidget {
             ),
           ),
           Text(
-            '${entry.xpPoints} XP',
+            '${entry.xpPoints} Beans',
             style: AppTheme.monoStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -280,7 +280,7 @@ class _PodiumCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '${entry.xpPoints} XP',
+              '${entry.xpPoints} Beans',
               style: AppTheme.monoStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -375,7 +375,7 @@ class _LeaderboardRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm + 2),
           ],
           Text(
-            '${entry.xpPoints} XP',
+            '${entry.xpPoints} Beans',
             style: AppTheme.monoStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,

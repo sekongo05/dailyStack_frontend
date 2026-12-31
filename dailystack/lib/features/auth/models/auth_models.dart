@@ -13,13 +13,9 @@ class UserPreferences {
   final int currentLevel;
   final String dailyReminderTime;
   final String timezone;
+  final String? timezoneChangeAvailableOn;
   final bool notifyDailyLesson;
-  final bool notifyReviews;
   final bool notifyImportantNews;
-  final int streakShields;
-  final int shieldShards;
-  final String? restDayOfWeek;
-  final String? restDayChangeAvailableOn;
 
   UserPreferences({
     required this.theme,
@@ -28,13 +24,9 @@ class UserPreferences {
     this.currentLevel = 1,
     required this.dailyReminderTime,
     this.timezone = 'UTC',
+    this.timezoneChangeAvailableOn,
     required this.notifyDailyLesson,
-    required this.notifyReviews,
     required this.notifyImportantNews,
-    this.streakShields = 1,
-    this.shieldShards = 0,
-    this.restDayOfWeek,
-    this.restDayChangeAvailableOn,
   });
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -52,15 +44,11 @@ class UserPreferences {
         orElse: () => LearningFocus.ALL,
       ),
       currentLevel: json['currentLevel'] as int? ?? 1,
-      dailyReminderTime: json['dailyReminderTime'] as String? ?? '06:00:00',
+      dailyReminderTime: json['dailyReminderTime'] as String? ?? '10:00:00',
       timezone: json['timezone'] as String? ?? 'UTC',
+      timezoneChangeAvailableOn: json['timezoneChangeAvailableOn'] as String?,
       notifyDailyLesson: json['notifyDailyLesson'] as bool? ?? true,
-      notifyReviews: json['notifyReviews'] as bool? ?? true,
       notifyImportantNews: json['notifyImportantNews'] as bool? ?? true,
-      streakShields: json['streakShields'] as int? ?? 1,
-      shieldShards: json['shieldShards'] as int? ?? 0,
-      restDayOfWeek: json['restDayOfWeek'] as String?,
-      restDayChangeAvailableOn: json['restDayChangeAvailableOn'] as String?,
     );
   }
 
@@ -71,14 +59,52 @@ class UserPreferences {
         'currentLevel': currentLevel,
         'dailyReminderTime': dailyReminderTime,
         'timezone': timezone,
+        if (timezoneChangeAvailableOn != null)
+          'timezoneChangeAvailableOn': timezoneChangeAvailableOn,
         'notifyDailyLesson': notifyDailyLesson,
-        'notifyReviews': notifyReviews,
         'notifyImportantNews': notifyImportantNews,
-        'streakShields': streakShields,
-        'shieldShards': shieldShards,
-        if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
-        if (restDayChangeAvailableOn != null)
-          'restDayChangeAvailableOn': restDayChangeAvailableOn,
+      };
+}
+
+class UserBadge {
+  final String code;
+  final String title;
+  final String subtitle;
+  final String iconKey;
+  final int? chapterLevel;
+  final bool unlocked;
+  final String? awardedAt;
+
+  const UserBadge({
+    required this.code,
+    required this.title,
+    required this.subtitle,
+    required this.iconKey,
+    this.chapterLevel,
+    required this.unlocked,
+    this.awardedAt,
+  });
+
+  factory UserBadge.fromJson(Map<String, dynamic> json) {
+    return UserBadge(
+      code: json['code'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      subtitle: json['subtitle'] as String? ?? '',
+      iconKey: json['iconKey'] as String? ?? 'award',
+      chapterLevel: (json['chapterLevel'] as num?)?.toInt(),
+      unlocked: json['unlocked'] as bool? ?? false,
+      awardedAt: json['awardedAt'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'title': title,
+        'subtitle': subtitle,
+        'iconKey': iconKey,
+        if (chapterLevel != null) 'chapterLevel': chapterLevel,
+        'unlocked': unlocked,
+        if (awardedAt != null) 'awardedAt': awardedAt,
       };
 }
 
@@ -91,9 +117,11 @@ class UserProfile {
   final int streakDays;
   final int bestStreakDays;
   final FlameTier flameTier;
-  final int streakShields;
+  final int totalBeans;
+  final double beansMultiplier;
   final String? lastActiveDate;
   final UserPreferences? preferences;
+  final List<UserBadge> badges;
 
   UserProfile({
     required this.id,
@@ -104,9 +132,11 @@ class UserProfile {
     required this.streakDays,
     this.bestStreakDays = 0,
     this.flameTier = FlameTier.NONE,
-    this.streakShields = 1,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
     this.lastActiveDate,
     this.preferences,
+    this.badges = const [],
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -126,10 +156,13 @@ class UserProfile {
         json['flameTier'] as String?,
         fallbackStreakDays: json['streakDays'] as int? ?? 0,
       ),
-      streakShields:
-          json['streakShields'] as int? ?? prefs?.streakShields ?? 1,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
       lastActiveDate: json['lastActiveDate'] as String?,
       preferences: prefs,
+      badges: (json['badges'] as List<dynamic>? ?? [])
+          .map((e) => UserBadge.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -142,9 +175,11 @@ class UserProfile {
         'streakDays': streakDays,
         'bestStreakDays': bestStreakDays,
         'flameTier': flameTier.name,
-        'streakShields': streakShields,
+        'totalBeans': totalBeans,
+        'beansMultiplier': beansMultiplier,
         if (lastActiveDate != null) 'lastActiveDate': lastActiveDate,
         if (preferences != null) 'preferences': preferences!.toJson(),
+        if (badges.isNotEmpty) 'badges': badges.map((b) => b.toJson()).toList(),
       };
 }
 

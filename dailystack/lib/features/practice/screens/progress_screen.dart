@@ -250,46 +250,6 @@ class ProgressScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            if (summary.dueReviewsCount > 0) ...[
-                              const SizedBox(height: AppSpacing.md),
-                              SurfaceCard(
-                                onTap: () async {
-                                  await context.push('/reviews');
-                                  ref
-                                      .read(progressSummaryProvider.notifier)
-                                      .refresh();
-                                },
-                                child: Row(
-                                  children: [
-                                    const IconTile(
-                                      icon: Icons.auto_awesome_rounded,
-                                      color: AppColors.warning,
-                                    ),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Révisions du jour',
-                                            style: context.text.titleSmall,
-                                          ),
-                                          Text(
-                                            '${summary.dueReviewsCount} notion(s) à consolider',
-                                            style: context.text.bodySmall,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      color: context.palette.textMuted,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
                             const SizedBox(height: AppSpacing.lg),
                             const SectionHeader(title: 'Détail des notions'),
                             if (summary.notions.isEmpty)

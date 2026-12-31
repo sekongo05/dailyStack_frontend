@@ -17,25 +17,28 @@ const String kReminderChannelName = 'Rappels quotidiens & Flammes';
 const int kDailyLessonNotifId = 1001;
 const int kStreakDangerNotifId = 1002;
 
-/// Calcule l'heure d'alerte "Flamme en danger" à partir de l'heure de rappel des cours,
-/// en garantissant qu'elle ne dépasse jamais 24h (plafond 23:30 ou 23:55 si rappel tardif).
+/// Calcule l'heure d'alerte "Flamme en danger" : 20:00 par défaut,
+/// ou 22:00 / +10 min si l'utilisateur a configuré son rappel principal >= 19:30.
 TimeOfDay resolveStreakDangerTime(TimeOfDay dailyReminderTime) {
   final reminderMinutes = dailyReminderTime.hour * 60 + dailyReminderTime.minute;
+  if (reminderMinutes < 19 * 60 + 30) {
+    return const TimeOfDay(hour: 20, minute: 0);
+  }
   const int maxAllowed = 23 * 60 + 30;
   if (reminderMinutes >= maxAllowed) {
     final lateMinutes =
         (reminderMinutes + 10) < (23 * 60 + 55) ? (reminderMinutes + 10) : (23 * 60 + 55);
     return TimeOfDay(hour: lateMinutes ~/ 60, minute: lateMinutes % 60);
   }
-  final candidate =
-      (reminderMinutes + 180) > (20 * 60) ? (reminderMinutes + 180) : (20 * 60);
-  final clamped = candidate < maxAllowed ? candidate : maxAllowed;
+  final shifted =
+      (reminderMinutes + 60) > (22 * 60) ? (reminderMinutes + 60) : (22 * 60);
+  final clamped = shifted < maxAllowed ? shifted : maxAllowed;
   return TimeOfDay(hour: clamped ~/ 60, minute: clamped % 60);
 }
 
 TimeOfDay parseReminderTime(String raw) {
   final parts = raw.split(':');
-  final hour = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 6 : 6;
+  final hour = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 10 : 10;
   final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
   return TimeOfDay(hour: hour.clamp(0, 23), minute: minute.clamp(0, 59));
 }

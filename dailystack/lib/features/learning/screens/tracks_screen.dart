@@ -224,6 +224,16 @@ class _LessonCircleItem extends _RoadmapItem {
   });
 }
 
+class _ChapterExamItem extends _RoadmapItem {
+  final Track track;
+  final ChapterExamSummary exam;
+
+  const _ChapterExamItem({
+    required this.track,
+    required this.exam,
+  });
+}
+
 class TracksScreen extends ConsumerStatefulWidget {
   const TracksScreen({super.key});
 
@@ -324,6 +334,14 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
             ),
           );
         }
+        if (track.chapterExam != null) {
+          items.add(
+            _ChapterExamItem(
+              track: track,
+              exam: track.chapterExam!,
+            ),
+          );
+        }
       }
     }
     return items;
@@ -351,6 +369,8 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
           activeOffset = math.max(0.0, y - 160);
         }
         y += isActive ? _activeRowHeight : _standardRowHeight;
+      } else if (item is _ChapterExamItem) {
+        y += 108.0;
       }
     }
     return (chapterOffsets: chapterOffsets, activeOffset: activeOffset);
@@ -383,6 +403,12 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
         backendTracks.fold<int>(0, (sum, t) => sum + t.completedLessons);
     final activeLesson = _findActiveLesson(backendTracks);
     final activeTrack = _findActiveTrack(backendTracks);
+    final chapter3Track =
+        backendTracks.where((t) => t.level == 3).firstOrNull;
+    final isChapter3Locked = chapter3Track != null &&
+        chapter3Track.lessons.isNotEmpty &&
+        chapter3Track.lessons
+            .every((l) => l.status == LessonProgressStatus.LOCKED);
     final roadmapItems = _flattenRoadmap(backendTracks);
     final offsets = _computeOffsets(roadmapItems, activeLesson?.id);
     _lastActiveOffset = offsets.activeOffset;
@@ -394,6 +420,11 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
 
     Future<void> openQuiz(int lessonId) async {
       await context.push('/lessons/$lessonId/exercises');
+      await notifier.loadTracks();
+    }
+
+    Future<void> openChapterExam(int level) async {
+      await context.push('/exams/chapter/$level');
       await notifier.loadTracks();
     }
 
@@ -480,15 +511,33 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                           AppSpacing.sm,
                                         ),
                                         sliver: SliverToBoxAdapter(
-                                          child: _GlobalCurriculumBanner(
-                                            completedLessons: completedLessons,
-                                            totalLessons: totalLessons,
-                                            activeTrack: activeTrack,
-                                            activeLesson: activeLesson,
-                                            onResume: activeLesson != null
-                                                ? () =>
-                                                    openLesson(activeLesson.id)
-                                                : null,
+                                          child: Column(
+                                            children: [
+                                              _GlobalCurriculumBanner(
+                                                completedLessons:
+                                                    completedLessons,
+                                                totalLessons: totalLessons,
+                                                activeTrack: activeTrack,
+                                                activeLesson: activeLesson,
+                                                onResume: activeLesson != null
+                                                    ? () => openLesson(
+                                                        activeLesson.id)
+                                                    : null,
+                                              ),
+                                              if (isChapter3Locked) ...[
+                                                const SizedBox(
+                                                  height: AppSpacing.sm,
+                                                ),
+                                                _SpringBootFastTrackCard(
+                                                  onTap: () async {
+                                                    await context.push(
+                                                      '/exams/spring-boot-placement',
+                                                    );
+                                                    await notifier.loadTracks();
+                                                  },
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -541,6 +590,16 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                                       item.isChapterLocked,
                                                   chapterLevel:
                                                       item.chapterLevel,
+                                                  awaitingDailyUnlock:
+                                                      activeLesson == null &&
+                                                          completedLessons > 0,
+                                                ),
+                                              ),
+                                            _ChapterExamItem() =>
+                                              _ChapterExamRow(
+                                                item: item,
+                                                onTap: () => openChapterExam(
+                                                  item.track.level,
                                                 ),
                                               ),
                                           };
@@ -696,11 +755,14 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
     BuildContext context, {
     required bool isChapterLocked,
     required int chapterLevel,
+    bool awaitingDailyUnlock = false,
   }) {
     HapticFeedback.selectionClick();
     final msg = isChapterLocked && chapterLevel > 1
         ? 'Chapitre $chapterLevel verrouillé. Terminez d’abord le chapitre ${chapterLevel - 1}.'
-        : 'Cours verrouillé. Validez le cours précédent pour débloquer celui-ci.';
+        : awaitingDailyUnlock
+            ? 'Objectif du jour déjà atteint ! La prochaine leçon se débloquera à 00:00.'
+            : 'Cours verrouillé. Validez le cours précédent pour débloquer celui-ci.';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(msg)));
@@ -1533,4 +1595,134 @@ class _StepConnectorPainter extends CustomPainter {
       oldDelegate.isCurrCompleted != isCurrCompleted ||
       oldDelegate.isNextUnlocked != isNextUnlocked ||
       oldDelegate.tokens != tokens;
+}
+
+class _ChapterExamRow extends StatelessWidget {
+  final _ChapterExamItem item;
+  final VoidCallback onTap;
+
+  const _ChapterExamRow({
+    required this.item,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final exam = item.exam;
+    final isLocked = exam.status == ChapterExamStatus.LOCKED;
+    final isCooldown = exam.status == ChapterExamStatus.COOLDOWN;
+    final isPassed = exam.status == ChapterExamStatus.PASSED;
+
+    final Color accent = isPassed
+        ? tokens.success
+        : isCooldown
+            ? tokens.warning
+            : isLocked
+                ? tokens.textMuted
+                : tokens.brandBright;
+
+    final String subtitle = isPassed
+        ? 'Validé (${exam.lastScorePercent ?? 70} %) · Chapitre suivant débloqué'
+        : isCooldown
+            ? 'Échoué (${exam.lastScorePercent ?? 0} %) · Reprise demain à 00h00'
+            : isLocked
+                ? 'Terminez les ${item.track.totalLessons} leçons pour débloquer (${item.track.completedLessons}/${item.track.totalLessons})'
+                : 'Disponible maintenant · ${exam.questionCount} questions (≥ ${exam.requiredScorePercent} %)';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+      child: SurfaceCard(
+        onTap: onTap,
+        borderColor: isLocked ? tokens.border : accent,
+        color: isLocked ? tokens.surfaceElevated : null,
+        child: Row(
+          children: [
+            IconTile(
+              icon: isPassed
+                  ? Icons.verified_rounded
+                  : isCooldown
+                      ? Icons.hourglass_top_rounded
+                      : isLocked
+                          ? Icons.lock_rounded
+                          : Icons.workspace_premium_rounded,
+              color: accent,
+              size: 42,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Examen final du Chapitre ${item.track.level} (${exam.questionCount} Q)',
+                    style: context.text.titleSmall?.copyWith(
+                      color: isLocked ? tokens.textMuted : tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: context.text.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Icon(
+              isLocked ? Icons.lock_outline_rounded : Icons.chevron_right_rounded,
+              color: accent,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _SpringBootFastTrackCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SpringBootFastTrackCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return SurfaceCard(
+      onTap: onTap,
+      borderColor: tokens.brand,
+      child: Row(
+        children: [
+          IconTile(
+            icon: Icons.rocket_launch_rounded,
+            color: tokens.brandBright,
+            size: 42,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Vous maîtrisez déjà Java ? Débloquez Spring Boot',
+                  style: context.text.titleSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Test global (20 Q · ≥ 70 %) → accès direct Chapitre 3 + badge Passeport Spring Boot',
+                  style: context.text.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: tokens.brand,
+          ),
+        ],
+      ),
+    );
+  }
 }

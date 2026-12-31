@@ -6,12 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('resolveStreakDangerTime calculates from reminder and stays before 24:00', () {
     expect(
-      resolveStreakDangerTime(const TimeOfDay(hour: 6, minute: 0)),
+      resolveStreakDangerTime(const TimeOfDay(hour: 10, minute: 0)),
       const TimeOfDay(hour: 20, minute: 0),
     );
     expect(
       resolveStreakDangerTime(const TimeOfDay(hour: 18, minute: 0)),
-      const TimeOfDay(hour: 21, minute: 0),
+      const TimeOfDay(hour: 20, minute: 0),
+    );
+    expect(
+      resolveStreakDangerTime(const TimeOfDay(hour: 20, minute: 0)),
+      const TimeOfDay(hour: 22, minute: 0),
     );
     expect(
       resolveStreakDangerTime(const TimeOfDay(hour: 22, minute: 30)),
@@ -38,6 +42,6 @@ void main() {
 
     final fallback = UserPreferences.fromJson({});
     expect(fallback.timezone, 'UTC');
-    expect(fallback.dailyReminderTime, '06:00:00');
+    expect(fallback.dailyReminderTime, '10:00:00');
   });
 }

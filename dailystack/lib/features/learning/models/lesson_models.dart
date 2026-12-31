@@ -1,7 +1,12 @@
+import '../../auth/models/auth_models.dart';
 import '../../practice/models/practice_models.dart';
 import '../../watch/models/news_models.dart';
 
 enum LessonProgressStatus { LOCKED, AVAILABLE, IN_PROGRESS, COMPLETED }
+
+enum ChapterExamStatus { LOCKED, AVAILABLE, COOLDOWN, PASSED }
+
+enum PlacementTestStatus { AVAILABLE, COOLDOWN, PASSED, ALREADY_UNLOCKED }
 
 enum SectionType {
   TITLE,
@@ -57,6 +62,7 @@ class UserProgress {
   final double scrollOffsetRatio;
   final String? startedAt;
   final String? completedAt;
+  final bool rereadRequired;
 
   UserProgress({
     required this.status,
@@ -64,6 +70,7 @@ class UserProgress {
     required this.scrollOffsetRatio,
     this.startedAt,
     this.completedAt,
+    this.rereadRequired = false,
   });
 
   factory UserProgress.fromJson(Map<String, dynamic> json) {
@@ -76,6 +83,7 @@ class UserProgress {
       scrollOffsetRatio: (json['scrollOffsetRatio'] as num?)?.toDouble() ?? 0.0,
       startedAt: json['startedAt'] as String?,
       completedAt: json['completedAt'] as String?,
+      rereadRequired: json['rereadRequired'] as bool? ?? false,
     );
   }
 
@@ -85,7 +93,49 @@ class UserProgress {
         'scrollOffsetRatio': scrollOffsetRatio,
         if (startedAt != null) 'startedAt': startedAt,
         if (completedAt != null) 'completedAt': completedAt,
+        'rereadRequired': rereadRequired,
       };
+}
+
+class LessonQuizFinalizeResult {
+  final bool passed;
+  final int correctCount;
+  final int totalCount;
+  final int scorePercent;
+  final int requiredPercent;
+  final bool rereadRequired;
+  final LessonProgressStatus lessonStatus;
+  final int totalBeans;
+  final double beansMultiplier;
+
+  LessonQuizFinalizeResult({
+    required this.passed,
+    required this.correctCount,
+    required this.totalCount,
+    required this.scorePercent,
+    this.requiredPercent = 70,
+    required this.rereadRequired,
+    required this.lessonStatus,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
+  });
+
+  factory LessonQuizFinalizeResult.fromJson(Map<String, dynamic> json) {
+    return LessonQuizFinalizeResult(
+      passed: json['passed'] as bool? ?? false,
+      correctCount: (json['correctCount'] as num?)?.toInt() ?? 0,
+      totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
+      scorePercent: (json['scorePercent'] as num?)?.toInt() ?? 0,
+      requiredPercent: (json['requiredPercent'] as num?)?.toInt() ?? 70,
+      rereadRequired: json['rereadRequired'] as bool? ?? false,
+      lessonStatus: LessonProgressStatus.values.firstWhere(
+        (e) => e.name == json['lessonStatus'],
+        orElse: () => LessonProgressStatus.IN_PROGRESS,
+      ),
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
+    );
+  }
 }
 
 class DailyLessonSummary {
@@ -240,6 +290,382 @@ class LessonDetail {
       };
 }
 
+class ChapterExamSummary {
+  final int chapterLevel;
+  final ChapterExamStatus status;
+  final int requiredScorePercent;
+  final int questionCount;
+  final int? lastScorePercent;
+  final String? nextRetryDate;
+  final String? passedAt;
+
+  ChapterExamSummary({
+    required this.chapterLevel,
+    required this.status,
+    this.requiredScorePercent = 70,
+    this.questionCount = 15,
+    this.lastScorePercent,
+    this.nextRetryDate,
+    this.passedAt,
+  });
+
+  factory ChapterExamSummary.fromJson(Map<String, dynamic> json) {
+    return ChapterExamSummary(
+      chapterLevel: (json['chapterLevel'] as num?)?.toInt() ?? 1,
+      status: ChapterExamStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => ChapterExamStatus.LOCKED,
+      ),
+      requiredScorePercent:
+          (json['requiredScorePercent'] as num?)?.toInt() ?? 70,
+      questionCount: (json['questionCount'] as num?)?.toInt() ?? 15,
+      lastScorePercent: (json['lastScorePercent'] as num?)?.toInt(),
+      nextRetryDate: json['nextRetryDate'] as String?,
+      passedAt: json['passedAt'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'chapterLevel': chapterLevel,
+        'status': status.name,
+        'requiredScorePercent': requiredScorePercent,
+        'questionCount': questionCount,
+        if (lastScorePercent != null) 'lastScorePercent': lastScorePercent,
+        if (nextRetryDate != null) 'nextRetryDate': nextRetryDate,
+        if (passedAt != null) 'passedAt': passedAt,
+      };
+}
+
+class FailedLessonRef {
+  final int lessonId;
+  final String title;
+  final String? curriculumCode;
+
+  FailedLessonRef({
+    required this.lessonId,
+    required this.title,
+    this.curriculumCode,
+  });
+
+  factory FailedLessonRef.fromJson(Map<String, dynamic> json) {
+    return FailedLessonRef(
+      lessonId: (json['lessonId'] as num).toInt(),
+      title: json['title'] as String? ?? '',
+      curriculumCode: json['curriculumCode'] as String?,
+    );
+  }
+}
+
+class ChapterExamStatusDetail {
+  final int chapterLevel;
+  final String chapterTitle;
+  final ChapterExamStatus status;
+  final int requiredScorePercent;
+  final int questionCount;
+  final int completedLessons;
+  final int totalLessons;
+  final int? lastScorePercent;
+  final String? nextRetryDate;
+  final String? passedAt;
+  final List<FailedLessonRef> failedLessons;
+  final UserBadge? badge;
+
+  ChapterExamStatusDetail({
+    required this.chapterLevel,
+    required this.chapterTitle,
+    required this.status,
+    required this.requiredScorePercent,
+    required this.questionCount,
+    required this.completedLessons,
+    required this.totalLessons,
+    this.lastScorePercent,
+    this.nextRetryDate,
+    this.passedAt,
+    this.failedLessons = const [],
+    this.badge,
+  });
+
+  factory ChapterExamStatusDetail.fromJson(Map<String, dynamic> json) {
+    return ChapterExamStatusDetail(
+      chapterLevel: (json['chapterLevel'] as num?)?.toInt() ?? 1,
+      chapterTitle: json['chapterTitle'] as String? ?? '',
+      status: ChapterExamStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => ChapterExamStatus.LOCKED,
+      ),
+      requiredScorePercent:
+          (json['requiredScorePercent'] as num?)?.toInt() ?? 70,
+      questionCount: (json['questionCount'] as num?)?.toInt() ?? 15,
+      completedLessons: (json['completedLessons'] as num?)?.toInt() ?? 0,
+      totalLessons: (json['totalLessons'] as num?)?.toInt() ?? 0,
+      lastScorePercent: (json['lastScorePercent'] as num?)?.toInt(),
+      nextRetryDate: json['nextRetryDate'] as String?,
+      passedAt: json['passedAt'] as String?,
+      failedLessons: (json['failedLessons'] as List<dynamic>? ?? [])
+          .map((e) => FailedLessonRef.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      badge: json['badge'] != null
+          ? UserBadge.fromJson(json['badge'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+class ChapterExamStartData {
+  final int attemptId;
+  final int chapterLevel;
+  final String chapterTitle;
+  final int totalQuestions;
+  final int requiredScorePercent;
+  final List<Exercise> questions;
+
+  ChapterExamStartData({
+    required this.attemptId,
+    required this.chapterLevel,
+    required this.chapterTitle,
+    required this.totalQuestions,
+    required this.requiredScorePercent,
+    required this.questions,
+  });
+
+  factory ChapterExamStartData.fromJson(Map<String, dynamic> json) {
+    return ChapterExamStartData(
+      attemptId: (json['attemptId'] as num).toInt(),
+      chapterLevel: (json['chapterLevel'] as num?)?.toInt() ?? 1,
+      chapterTitle: json['chapterTitle'] as String? ?? '',
+      totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 15,
+      requiredScorePercent:
+          (json['requiredScorePercent'] as num?)?.toInt() ?? 70,
+      questions: (json['questions'] as List<dynamic>? ?? [])
+          .map((e) => Exercise.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class ExamQuestionResult {
+  final int exerciseId;
+  final String question;
+  final bool correct;
+  final String? explanation;
+  final int? lessonId;
+  final String? lessonTitle;
+
+  ExamQuestionResult({
+    required this.exerciseId,
+    required this.question,
+    required this.correct,
+    this.explanation,
+    this.lessonId,
+    this.lessonTitle,
+  });
+
+  factory ExamQuestionResult.fromJson(Map<String, dynamic> json) {
+    return ExamQuestionResult(
+      exerciseId: (json['exerciseId'] as num).toInt(),
+      question: json['question'] as String? ?? '',
+      correct: json['correct'] as bool? ?? false,
+      explanation: json['explanation'] as String?,
+      lessonId: (json['lessonId'] as num?)?.toInt(),
+      lessonTitle: json['lessonTitle'] as String?,
+    );
+  }
+}
+
+class ChapterExamSubmitResult {
+  final int attemptId;
+  final int chapterLevel;
+  final bool passed;
+  final int correctCount;
+  final int totalCount;
+  final int scorePercent;
+  final int requiredPercent;
+  final int? unlockedNextChapterLevel;
+  final String? nextRetryDate;
+  final int beansAwarded;
+  final int totalBeans;
+  final double beansMultiplier;
+  final UserBadge? awardedBadge;
+  final List<FailedLessonRef> failedLessons;
+  final List<ExamQuestionResult> questionResults;
+
+  ChapterExamSubmitResult({
+    required this.attemptId,
+    required this.chapterLevel,
+    required this.passed,
+    required this.correctCount,
+    required this.totalCount,
+    required this.scorePercent,
+    required this.requiredPercent,
+    this.unlockedNextChapterLevel,
+    this.nextRetryDate,
+    this.beansAwarded = 0,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
+    this.awardedBadge,
+    this.failedLessons = const [],
+    this.questionResults = const [],
+  });
+
+  factory ChapterExamSubmitResult.fromJson(Map<String, dynamic> json) {
+    return ChapterExamSubmitResult(
+      attemptId: (json['attemptId'] as num).toInt(),
+      chapterLevel: (json['chapterLevel'] as num?)?.toInt() ?? 1,
+      passed: json['passed'] as bool? ?? false,
+      correctCount: (json['correctCount'] as num?)?.toInt() ?? 0,
+      totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
+      scorePercent: (json['scorePercent'] as num?)?.toInt() ?? 0,
+      requiredPercent: (json['requiredPercent'] as num?)?.toInt() ?? 70,
+      unlockedNextChapterLevel:
+          (json['unlockedNextChapterLevel'] as num?)?.toInt(),
+      nextRetryDate: json['nextRetryDate'] as String?,
+      beansAwarded: (json['beansAwarded'] as num?)?.toInt() ?? 0,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
+      awardedBadge: json['awardedBadge'] != null
+          ? UserBadge.fromJson(json['awardedBadge'] as Map<String, dynamic>)
+          : null,
+      failedLessons: (json['failedLessons'] as List<dynamic>? ?? [])
+          .map((e) => FailedLessonRef.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      questionResults: (json['questionResults'] as List<dynamic>? ?? [])
+          .map((e) => ExamQuestionResult.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class PlacementTestStatusDetail {
+  final PlacementTestStatus status;
+  final int requiredScorePercent;
+  final int questionCount;
+  final int cooldownDaysOnFail;
+  final int? lastScorePercent;
+  final String? nextRetryDate;
+  final String? passedAt;
+  final List<String> weakTopics;
+  final UserBadge? badge;
+
+  PlacementTestStatusDetail({
+    required this.status,
+    this.requiredScorePercent = 70,
+    this.questionCount = 20,
+    this.cooldownDaysOnFail = 3,
+    this.lastScorePercent,
+    this.nextRetryDate,
+    this.passedAt,
+    this.weakTopics = const [],
+    this.badge,
+  });
+
+  factory PlacementTestStatusDetail.fromJson(Map<String, dynamic> json) {
+    return PlacementTestStatusDetail(
+      status: PlacementTestStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => PlacementTestStatus.AVAILABLE,
+      ),
+      requiredScorePercent:
+          (json['requiredScorePercent'] as num?)?.toInt() ?? 70,
+      questionCount: (json['questionCount'] as num?)?.toInt() ?? 20,
+      cooldownDaysOnFail: (json['cooldownDaysOnFail'] as num?)?.toInt() ?? 3,
+      lastScorePercent: (json['lastScorePercent'] as num?)?.toInt(),
+      nextRetryDate: json['nextRetryDate'] as String?,
+      passedAt: json['passedAt'] as String?,
+      weakTopics: (json['weakTopics'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      badge: json['badge'] != null
+          ? UserBadge.fromJson(json['badge'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
+
+class PlacementTestStartData {
+  final int attemptId;
+  final int totalQuestions;
+  final int requiredScorePercent;
+  final List<Exercise> questions;
+
+  PlacementTestStartData({
+    required this.attemptId,
+    required this.totalQuestions,
+    required this.requiredScorePercent,
+    required this.questions,
+  });
+
+  factory PlacementTestStartData.fromJson(Map<String, dynamic> json) {
+    return PlacementTestStartData(
+      attemptId: (json['attemptId'] as num).toInt(),
+      totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 20,
+      requiredScorePercent:
+          (json['requiredScorePercent'] as num?)?.toInt() ?? 70,
+      questions: (json['questions'] as List<dynamic>? ?? [])
+          .map((e) => Exercise.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class PlacementTestSubmitResult {
+  final int attemptId;
+  final bool passed;
+  final int correctCount;
+  final int totalCount;
+  final int scorePercent;
+  final int requiredPercent;
+  final bool unlockedSpringBoot;
+  final String? nextRetryDate;
+  final int beansAwarded;
+  final int totalBeans;
+  final double beansMultiplier;
+  final UserBadge? awardedBadge;
+  final List<String> weakTopics;
+  final List<ExamQuestionResult> questionResults;
+
+  PlacementTestSubmitResult({
+    required this.attemptId,
+    required this.passed,
+    required this.correctCount,
+    required this.totalCount,
+    required this.scorePercent,
+    required this.requiredPercent,
+    required this.unlockedSpringBoot,
+    this.nextRetryDate,
+    this.beansAwarded = 0,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
+    this.awardedBadge,
+    this.weakTopics = const [],
+    this.questionResults = const [],
+  });
+
+  factory PlacementTestSubmitResult.fromJson(Map<String, dynamic> json) {
+    return PlacementTestSubmitResult(
+      attemptId: (json['attemptId'] as num).toInt(),
+      passed: json['passed'] as bool? ?? false,
+      correctCount: (json['correctCount'] as num?)?.toInt() ?? 0,
+      totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
+      scorePercent: (json['scorePercent'] as num?)?.toInt() ?? 0,
+      requiredPercent: (json['requiredPercent'] as num?)?.toInt() ?? 70,
+      unlockedSpringBoot: json['unlockedSpringBoot'] as bool? ?? false,
+      nextRetryDate: json['nextRetryDate'] as String?,
+      beansAwarded: (json['beansAwarded'] as num?)?.toInt() ?? 0,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
+      awardedBadge: json['awardedBadge'] != null
+          ? UserBadge.fromJson(json['awardedBadge'] as Map<String, dynamic>)
+          : null,
+      weakTopics: (json['weakTopics'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      questionResults: (json['questionResults'] as List<dynamic>? ?? [])
+          .map((e) => ExamQuestionResult.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
 class Track {
   final int id;
   final String domainCode;
@@ -249,6 +675,7 @@ class Track {
   final int orderIndex;
   final int totalLessons;
   final int completedLessons;
+  final ChapterExamSummary? chapterExam;
   final List<DailyLessonSummary> lessons;
 
   Track({
@@ -260,6 +687,7 @@ class Track {
     required this.orderIndex,
     required this.totalLessons,
     required this.completedLessons,
+    this.chapterExam,
     required this.lessons,
   });
 
@@ -273,6 +701,11 @@ class Track {
       orderIndex: json['orderIndex'] as int? ?? 0,
       totalLessons: json['totalLessons'] as int? ?? 0,
       completedLessons: json['completedLessons'] as int? ?? 0,
+      chapterExam: json['chapterExam'] != null
+          ? ChapterExamSummary.fromJson(
+              json['chapterExam'] as Map<String, dynamic>,
+            )
+          : null,
       lessons: (json['lessons'] as List<dynamic>? ?? [])
           .map((e) => DailyLessonSummary.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -288,6 +721,7 @@ class Track {
         'orderIndex': orderIndex,
         'totalLessons': totalLessons,
         'completedLessons': completedLessons,
+        if (chapterExam != null) 'chapterExam': chapterExam!.toJson(),
         'lessons': lessons.map((l) => l.toJson()).toList(),
       };
 }
@@ -297,42 +731,28 @@ class HomeBootstrap {
   final LessonDetail? todayLessonDetail;
   final DailyLessonSummary? tomorrowLessonPreview;
   final LessonDetail? tomorrowLessonDetail;
-  final List<ConceptMasterySummary> dueReviews;
   final ProgressSummary? progressSummary;
   final List<TechNewsSummary> recentNews;
   final int unreadNotificationsCount;
-  final int streakShields;
   final StreakStatus streakStatus;
   final FlameTier flameTier;
   final int bestStreakDays;
-  final int shieldShards;
-  final int shieldShardsTarget;
-  final int rescueStreakDays;
-  final bool rescueLessonCompleted;
-  final bool rescueQuizPassed;
-  final String? restDayOfWeek;
-  final LivesStatus? livesStatus;
+  final int totalBeans;
+  final double beansMultiplier;
 
   HomeBootstrap({
     required this.todayLesson,
     this.todayLessonDetail,
     this.tomorrowLessonPreview,
     this.tomorrowLessonDetail,
-    this.dueReviews = const [],
     this.progressSummary,
     this.recentNews = const [],
     this.unreadNotificationsCount = 0,
-    this.streakShields = 1,
     this.streakStatus = StreakStatus.EXTINGUISHED,
     this.flameTier = FlameTier.NONE,
     this.bestStreakDays = 0,
-    this.shieldShards = 0,
-    this.shieldShardsTarget = 3,
-    this.rescueStreakDays = 0,
-    this.rescueLessonCompleted = false,
-    this.rescueQuizPassed = false,
-    this.restDayOfWeek,
-    this.livesStatus,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
   });
 
   factory HomeBootstrap.fromJson(Map<String, dynamic> json) {
@@ -355,9 +775,6 @@ class HomeBootstrap {
               json['tomorrowLessonDetail'] as Map<String, dynamic>,
             )
           : null,
-      dueReviews: (json['dueReviews'] as List<dynamic>? ?? [])
-          .map((e) => ConceptMasterySummary.fromJson(e as Map<String, dynamic>))
-          .toList(),
       progressSummary: json['progressSummary'] != null
           ? ProgressSummary.fromJson(
               json['progressSummary'] as Map<String, dynamic>,
@@ -368,7 +785,6 @@ class HomeBootstrap {
           .toList(),
       unreadNotificationsCount:
           (json['unreadNotificationsCount'] as num?)?.toInt() ?? 0,
-      streakShields: (json['streakShields'] as num?)?.toInt() ?? 1,
       streakStatus: parseStreakStatus(
         json['streakStatus'] as String?,
         fallbackStreakDays:
@@ -384,15 +800,8 @@ class HomeBootstrap {
                 0,
       ),
       bestStreakDays: (json['bestStreakDays'] as num?)?.toInt() ?? 0,
-      shieldShards: (json['shieldShards'] as num?)?.toInt() ?? 0,
-      shieldShardsTarget: (json['shieldShardsTarget'] as num?)?.toInt() ?? 3,
-      rescueStreakDays: (json['rescueStreakDays'] as num?)?.toInt() ?? 0,
-      rescueLessonCompleted: json['rescueLessonCompleted'] as bool? ?? false,
-      rescueQuizPassed: json['rescueQuizPassed'] as bool? ?? false,
-      restDayOfWeek: json['restDayOfWeek'] as String?,
-      livesStatus: json['livesStatus'] != null
-          ? LivesStatus.fromJson(json['livesStatus'] as Map<String, dynamic>)
-          : null,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
     );
   }
 
@@ -404,21 +813,14 @@ class HomeBootstrap {
           'tomorrowLessonPreview': tomorrowLessonPreview!.toJson(),
         if (tomorrowLessonDetail != null)
           'tomorrowLessonDetail': tomorrowLessonDetail!.toJson(),
-        'dueReviews': dueReviews.map((r) => r.toJson()).toList(),
         if (progressSummary != null)
           'progressSummary': progressSummary!.toJson(),
         'recentNews': recentNews.map((n) => n.toJson()).toList(),
         'unreadNotificationsCount': unreadNotificationsCount,
-        'streakShields': streakShields,
         'streakStatus': streakStatus.name,
         'flameTier': flameTier.name,
         'bestStreakDays': bestStreakDays,
-        'shieldShards': shieldShards,
-        'shieldShardsTarget': shieldShardsTarget,
-        'rescueStreakDays': rescueStreakDays,
-        'rescueLessonCompleted': rescueLessonCompleted,
-        'rescueQuizPassed': rescueQuizPassed,
-        if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
-        if (livesStatus != null) 'livesStatus': livesStatus!.toJson(),
+        'totalBeans': totalBeans,
+        'beansMultiplier': beansMultiplier,
       };
 }

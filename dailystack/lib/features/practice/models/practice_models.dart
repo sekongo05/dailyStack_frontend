@@ -104,15 +104,13 @@ class EvaluationResult {
   final List<int>? correctOrderedOptionIds;
   final bool correct;
   final int scoreEarned;
+  final int beansEarned;
+  final int totalBeans;
+  final double beansMultiplier;
   final String explanation;
   final String? optionFeedback;
   final MasteryLevel conceptMasteryLevel;
   final double conceptScoreRatio;
-  final String? nextReviewDate;
-  final int? reviewIntervalDays;
-  final LivesStatus? livesStatus;
-  final bool lifeLost;
-  final bool lifeRecovered;
 
   EvaluationResult({
     required this.exerciseId,
@@ -120,15 +118,13 @@ class EvaluationResult {
     this.correctOrderedOptionIds,
     required this.correct,
     required this.scoreEarned,
+    this.beansEarned = 0,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
     required this.explanation,
     this.optionFeedback,
     required this.conceptMasteryLevel,
     required this.conceptScoreRatio,
-    this.nextReviewDate,
-    this.reviewIntervalDays,
-    this.livesStatus,
-    this.lifeLost = false,
-    this.lifeRecovered = false,
   });
 
   factory EvaluationResult.fromJson(Map<String, dynamic> json) {
@@ -141,6 +137,9 @@ class EvaluationResult {
               .toList(),
       correct: json['correct'] as bool? ?? false,
       scoreEarned: json['scoreEarned'] as int? ?? 0,
+      beansEarned: (json['beansEarned'] as num?)?.toInt() ?? 0,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
       explanation: json['explanation'] as String? ?? '',
       optionFeedback: json['optionFeedback'] as String?,
       conceptMasteryLevel: MasteryLevel.values.firstWhere(
@@ -148,13 +147,6 @@ class EvaluationResult {
         orElse: () => MasteryLevel.DISCOVERY,
       ),
       conceptScoreRatio: (json['conceptScoreRatio'] as num?)?.toDouble() ?? 0.0,
-      nextReviewDate: json['nextReviewDate'] as String?,
-      reviewIntervalDays: (json['reviewIntervalDays'] as num?)?.toInt(),
-      livesStatus: json['livesStatus'] != null
-          ? LivesStatus.fromJson(json['livesStatus'] as Map<String, dynamic>)
-          : null,
-      lifeLost: json['lifeLost'] as bool? ?? false,
-      lifeRecovered: json['lifeRecovered'] as bool? ?? false,
     );
   }
 
@@ -165,71 +157,14 @@ class EvaluationResult {
           'correctOrderedOptionIds': correctOrderedOptionIds,
         'correct': correct,
         'scoreEarned': scoreEarned,
+        'beansEarned': beansEarned,
+        'totalBeans': totalBeans,
+        'beansMultiplier': beansMultiplier,
         'explanation': explanation,
         if (optionFeedback != null) 'optionFeedback': optionFeedback,
         'conceptMasteryLevel': conceptMasteryLevel.name,
         'conceptScoreRatio': conceptScoreRatio,
-        if (nextReviewDate != null) 'nextReviewDate': nextReviewDate,
-        if (reviewIntervalDays != null)
-          'reviewIntervalDays': reviewIntervalDays,
-        if (livesStatus != null) 'livesStatus': livesStatus!.toJson(),
-        'lifeLost': lifeLost,
-        'lifeRecovered': lifeRecovered,
       };
-}
-
-class LivesStatus {
-  final int currentLives;
-  final int maxLives;
-  final int regenIntervalMinutes;
-  final int secondsUntilNextLife;
-  final int secondsUntilFull;
-  final int dailyRecoveriesUsed;
-  final int dailyRecoveriesMax;
-
-  const LivesStatus({
-    this.currentLives = 5,
-    this.maxLives = 5,
-    this.regenIntervalMinutes = 144,
-    this.secondsUntilNextLife = 0,
-    this.secondsUntilFull = 0,
-    this.dailyRecoveriesUsed = 0,
-    this.dailyRecoveriesMax = 2,
-  });
-
-  factory LivesStatus.fromJson(Map<String, dynamic> json) {
-    return LivesStatus(
-      currentLives: (json['currentLives'] as num?)?.toInt() ?? 5,
-      maxLives: (json['maxLives'] as num?)?.toInt() ?? 5,
-      regenIntervalMinutes: (json['regenIntervalMinutes'] as num?)?.toInt() ?? 144,
-      secondsUntilNextLife: (json['secondsUntilNextLife'] as num?)?.toInt() ?? 0,
-      secondsUntilFull: (json['secondsUntilFull'] as num?)?.toInt() ?? 0,
-      dailyRecoveriesUsed: (json['dailyRecoveriesUsed'] as num?)?.toInt() ?? 0,
-      dailyRecoveriesMax: (json['dailyRecoveriesMax'] as num?)?.toInt() ?? 2,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'currentLives': currentLives,
-        'maxLives': maxLives,
-        'regenIntervalMinutes': regenIntervalMinutes,
-        'secondsUntilNextLife': secondsUntilNextLife,
-        'secondsUntilFull': secondsUntilFull,
-        'dailyRecoveriesUsed': dailyRecoveriesUsed,
-        'dailyRecoveriesMax': dailyRecoveriesMax,
-      };
-
-  bool get isFull => currentLives >= maxLives;
-  bool get isEmpty => currentLives <= 0;
-  bool get canRecoverToday => dailyRecoveriesUsed < dailyRecoveriesMax;
-
-  String get formattedNextLife {
-    if (isFull || secondsUntilNextLife <= 0) return 'Plein';
-    final hours = secondsUntilNextLife ~/ 3600;
-    final minutes = (secondsUntilNextLife % 3600) ~/ 60;
-    if (hours > 0) return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
-    return '${minutes.clamp(1, 59)} min';
-  }
 }
 
 class ConceptMasterySummary {
@@ -318,9 +253,6 @@ class ActivityDay {
 enum StreakStatus {
   ACTIVE_TODAY,
   PENDING_TODAY,
-  FROZEN,
-  EMBER,
-  REST_DAY,
   EXTINGUISHED
 }
 
@@ -328,9 +260,6 @@ StreakStatus parseStreakStatus(String? raw, {int fallbackStreakDays = 0}) {
   return switch (raw?.toUpperCase()) {
     'ACTIVE_TODAY' => StreakStatus.ACTIVE_TODAY,
     'PENDING_TODAY' => StreakStatus.PENDING_TODAY,
-    'FROZEN' => StreakStatus.FROZEN,
-    'EMBER' => StreakStatus.EMBER,
-    'REST_DAY' => StreakStatus.REST_DAY,
     'EXTINGUISHED' => StreakStatus.EXTINGUISHED,
     _ => fallbackStreakDays > 0
         ? StreakStatus.ACTIVE_TODAY
@@ -380,15 +309,8 @@ class ProgressSummary {
   final StreakStatus streakStatus;
   final FlameTier flameTier;
   final int bestStreakDays;
-  final int streakShields;
-  final int shieldShards;
-  final int shieldShardsTarget;
-  final int rescueStreakDays;
-  final bool rescueLessonCompleted;
-  final bool rescueQuizPassed;
-  final String? restDayOfWeek;
-  final bool shieldUsedRecently;
-  final int dueReviewsCount;
+  final int totalBeans;
+  final double beansMultiplier;
   final List<ConceptMasterySummary> notions;
   final List<ActivityDay> activityCalendar;
 
@@ -403,15 +325,8 @@ class ProgressSummary {
     this.streakStatus = StreakStatus.EXTINGUISHED,
     this.flameTier = FlameTier.NONE,
     this.bestStreakDays = 0,
-    this.streakShields = 1,
-    this.shieldShards = 0,
-    this.shieldShardsTarget = 3,
-    this.rescueStreakDays = 0,
-    this.rescueLessonCompleted = false,
-    this.rescueQuizPassed = false,
-    this.restDayOfWeek,
-    this.shieldUsedRecently = false,
-    required this.dueReviewsCount,
+    this.totalBeans = 0,
+    this.beansMultiplier = 1.0,
     required this.notions,
     this.activityCalendar = const [],
   });
@@ -438,15 +353,8 @@ class ProgressSummary {
       ),
       bestStreakDays: (json['bestStreakDays'] as num?)?.toInt() ??
           (json['streakDays'] as int? ?? 0),
-      streakShields: json['streakShields'] as int? ?? 1,
-      shieldShards: (json['shieldShards'] as num?)?.toInt() ?? 0,
-      shieldShardsTarget: (json['shieldShardsTarget'] as num?)?.toInt() ?? 3,
-      rescueStreakDays: (json['rescueStreakDays'] as num?)?.toInt() ?? 0,
-      rescueLessonCompleted: json['rescueLessonCompleted'] as bool? ?? false,
-      rescueQuizPassed: json['rescueQuizPassed'] as bool? ?? false,
-      restDayOfWeek: json['restDayOfWeek'] as String?,
-      shieldUsedRecently: json['shieldUsedRecently'] as bool? ?? false,
-      dueReviewsCount: json['dueReviewsCount'] as int? ?? 0,
+      totalBeans: (json['totalBeans'] as num?)?.toInt() ?? 0,
+      beansMultiplier: (json['beansMultiplier'] as num?)?.toDouble() ?? 1.0,
       notions: (json['notions'] as List<dynamic>? ?? [])
           .map((e) => ConceptMasterySummary.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -467,15 +375,8 @@ class ProgressSummary {
         'streakStatus': streakStatus.name,
         'flameTier': flameTier.name,
         'bestStreakDays': bestStreakDays,
-        'streakShields': streakShields,
-        'shieldShards': shieldShards,
-        'shieldShardsTarget': shieldShardsTarget,
-        'rescueStreakDays': rescueStreakDays,
-        'rescueLessonCompleted': rescueLessonCompleted,
-        'rescueQuizPassed': rescueQuizPassed,
-        if (restDayOfWeek != null) 'restDayOfWeek': restDayOfWeek,
-        'shieldUsedRecently': shieldUsedRecently,
-        'dueReviewsCount': dueReviewsCount,
+        'totalBeans': totalBeans,
+        'beansMultiplier': beansMultiplier,
         'notions': notions.map((n) => n.toJson()).toList(),
         'activityCalendar': activityCalendar.map((a) => a.toJson()).toList(),
       };

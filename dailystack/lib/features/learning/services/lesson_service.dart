@@ -86,6 +86,34 @@ class LessonService {
     }
   }
 
+  Future<LessonQuizFinalizeResult> finalizeLessonQuiz(int lessonId) async {
+    try {
+      final response = await _client.dio.post('/lessons/$lessonId/quiz/finalize');
+      final apiRes = ApiResponse.fromJson(
+        response.data as Map<String, dynamic>,
+        (data) =>
+            LessonQuizFinalizeResult.fromJson(data as Map<String, dynamic>),
+      );
+      return apiRes.data!;
+    } on DioException catch (e) {
+      throw DioClient.mapError(e);
+    }
+  }
+
+  Future<UserProgress> completeReread(int lessonId) async {
+    try {
+      final response =
+          await _client.dio.post('/lessons/$lessonId/reread-complete');
+      final apiRes = ApiResponse.fromJson(
+        response.data as Map<String, dynamic>,
+        (data) => UserProgress.fromJson(data as Map<String, dynamic>),
+      );
+      return apiRes.data!;
+    } on DioException catch (e) {
+      throw DioClient.mapError(e);
+    }
+  }
+
   Future<List<Track>> getTracks({String? domain, int? level}) async {
     try {
       final response = await _client.dio.get(
