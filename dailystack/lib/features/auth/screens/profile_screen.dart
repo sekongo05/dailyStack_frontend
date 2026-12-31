@@ -199,49 +199,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             const SizedBox(height: AppSpacing.lg),
                             const SectionHeader(title: 'Apprentissage'),
                             SurfaceCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Domaine prioritaire',
-                                    style: context.text.titleSmall,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Oriente vos leçons et exercices quotidiens.',
-                                    style: context.text.bodySmall,
-                                  ),
-                                  const SizedBox(height: AppSpacing.sm + 4),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: SegmentedButton<LearningFocus>(
-                                      showSelectedIcon: false,
-                                      segments: const [
-                                        ButtonSegment(
-                                          value: LearningFocus.JAVA,
-                                          label: Text('Java'),
-                                        ),
-                                        ButtonSegment(
-                                          value: LearningFocus.SPRING_BOOT,
-                                          label: Text('Spring Boot'),
-                                        ),
-                                        ButtonSegment(
-                                          value: LearningFocus.ALL,
-                                          label: Text('Les deux'),
-                                        ),
-                                      ],
-                                      selected: {_preferredFocus},
-                                      onSelectionChanged: (s) => setState(() {
-                                        _preferredFocus = s.first;
-                                        _hasUnsavedChanges = true;
-                                      }),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.sm + 2),
-                            SurfaceCard(
                               onTap: () =>
                                   context.push('/exams/spring-boot-placement'),
                               child: Row(
