@@ -201,12 +201,7 @@
       }
 
       window.addEventListener('load', function () {
-        setTimeout(dsCheckForUpdates, 1500);
-      });
-      document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') {
-          dsCheckForUpdates();
-        }
+        setTimeout(dsCheckForUpdates, 3000);
       });
     }
   </script>
