@@ -84,35 +84,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return AuthLayout(
       badge: 'CONNEXION',
       title: 'Bon retour',
-      subtitle:
-          'Votre leçon quotidienne Java & Spring Boot, débloquée chaque jour à 00h00.',
+      subtitle: 'Connectez-vous pour reprendre votre parcours.',
       children: [
         if (_errorMessage != null) ...[
           InlineError(message: _errorMessage!),
           const SizedBox(height: AppSpacing.md),
         ],
-        Wrap(
-          spacing: AppSpacing.xs + 2,
-          runSpacing: AppSpacing.xs + 2,
-          children: const [
-            TagPill(
-              label: '1 leçon / jour',
-              color: AppColors.brand,
-              icon: LucideIcons.calendarCheck,
-            ),
-            TagPill(
-              label: 'Quiz ≥ 70 %',
-              color: AppColors.backend,
-              icon: LucideIcons.badgeCheck,
-            ),
-            TagPill(
-              label: 'Flammes & Beans',
-              color: AppColors.streak,
-              icon: LucideIcons.flame,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
         AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

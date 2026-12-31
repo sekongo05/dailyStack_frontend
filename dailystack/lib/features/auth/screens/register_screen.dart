@@ -99,8 +99,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return AuthLayout(
       badge: 'INSCRIPTION',
       title: 'Créer un compte',
-      subtitle:
-          '1 leçon par jour (débloquée à 00h00) pour maîtriser Java & Spring Boot du Niveau 1 à 5.',
+      subtitle: 'Démarrez votre parcours Java & Spring Boot.',
       leadingAction: IconButton(
         tooltip: 'Retour',
         onPressed: () => context.go('/login'),
@@ -198,73 +197,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.sm + 6),
-          decoration: BoxDecoration(
-            color: AppColors.brand.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: AppColors.brand.withValues(alpha: 0.28),
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                LucideIcons.route,
-                size: 18,
-                color: AppColors.brand,
-              ),
-              const SizedBox(width: AppSpacing.sm + 2),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Parcours de départ : Java',
-                      style: context.text.titleSmall?.copyWith(
-                        color: AppColors.brand,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Départ au Niveau 1 (Amateur). Vous connaissez déjà Java ? Débloquez Spring Boot directement via le Test de placement (≥ 70 %) après inscription.',
-                      style: context.text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm + 2),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm + 4,
-          ),
-          decoration: BoxDecoration(
-            color: context.palette.surfaceAlt,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: context.palette.border),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                LucideIcons.award,
-                size: 18,
-                color: AppColors.brand,
-              ),
-              const SizedBox(width: AppSpacing.sm + 2),
-              Expanded(
-                child: Text(
-                  'Chaque chapitre se valide par un examen final (≥ 70 %) offrant un badge et +50 Beans.',
-                  style: context.text.bodySmall,
-                ),
-              ),
-            ],
-          ),
+        Text(
+          'Départ au Niveau 1 (Amateur).',
+          textAlign: TextAlign.center,
+          style: context.text.bodySmall,
         ),
         const SizedBox(height: AppSpacing.md),
         PrimaryButton(
