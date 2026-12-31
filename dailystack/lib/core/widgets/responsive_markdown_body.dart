@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
+import 'inline_rich_text.dart';
 
 /// Affiche du contenu Markdown avec gestion responsive des tableaux :
 /// - Jusqu'à 3 colonnes : vrai tableau ajusté à la largeur disponible avec retour à la ligne.
@@ -28,13 +30,17 @@ class ResponsiveMarkdownBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveBuilders = <String, MarkdownElementBuilder>{
+      'code': InlineCodeMarkdownBuilder(context),
+      ...builders,
+    };
     final segments = _splitMarkdownAndTables(data);
     if (segments.length <= 1 && (segments.isEmpty || !segments.first.isTable)) {
       return MarkdownBody(
         data: data,
         selectable: selectable,
         styleSheet: styleSheet,
-        builders: builders,
+        builders: effectiveBuilders,
       );
     }
 
@@ -54,7 +60,7 @@ class ResponsiveMarkdownBody extends StatelessWidget {
               data: segments[i].text,
               selectable: selectable,
               styleSheet: styleSheet,
-              builders: builders,
+              builders: effectiveBuilders,
             ),
         ],
       ],
@@ -232,12 +238,12 @@ class _ResponsiveTableView extends StatelessWidget {
       color: textBodyColor,
       height: 1.45,
     );
-    final inlineCodeStyle = (styleSheet.code ?? baseBodyStyle).copyWith(
-      fontFamily: 'monospace',
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inlineCodeStyle = GoogleFonts.jetBrainsMono(
       fontWeight: FontWeight.w600,
-      fontSize: (baseBodyStyle.fontSize ?? 14) * 0.9,
-      color: textPrimaryColor,
-      backgroundColor: surfaceAltColor,
+      fontSize: ((baseBodyStyle.fontSize ?? 14) * 0.88).clamp(11.5, 15.0),
+      color: isDark ? (tokens?.brandBright ?? colorScheme.primary) : (tokens?.brandDark ?? colorScheme.primary),
+      backgroundColor: isDark ? surfaceAltColor : (tokens?.brandSoft ?? surfaceAltColor),
     );
 
     return LayoutBuilder(

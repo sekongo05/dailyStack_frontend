@@ -223,7 +223,7 @@ class LessonObjectivesList extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm + 2),
               Expanded(
-                child: MarkdownBody(
+                child: ResponsiveMarkdownBody(
                   data: parsed.items[i],
                   selectable: true,
                   styleSheet: compactMdStyle,
@@ -414,7 +414,7 @@ class _TakeawayCheckRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm + 2),
             Expanded(
-              child: MarkdownBody(
+              child: ResponsiveMarkdownBody(
                 data: text,
                 selectable: false,
                 styleSheet: mdStyle,

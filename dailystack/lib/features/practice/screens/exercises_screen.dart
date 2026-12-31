@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/ide_code_block.dart';
+import '../../../core/widgets/assessment_widgets.dart';
 import '../../../core/widgets/inline_rich_text.dart';
 import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
@@ -285,26 +285,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     };
   }
 
-  MarkdownStyleSheet _inlineMarkdownStyle(
-    BuildContext context, {
-    TextStyle? baseStyle,
-    bool neutralizeEmphasis = false,
-  }) {
-    final pStyle = baseStyle ?? context.text.bodyLarge;
-    return MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-      p: pStyle,
-      pPadding: EdgeInsets.zero,
-      strong: neutralizeEmphasis ? pStyle : null,
-      code: pStyle?.copyWith(
-        fontFamily: 'monospace',
-        fontWeight: neutralizeEmphasis
-            ? (pStyle.fontWeight ?? FontWeight.w400)
-            : FontWeight.w600,
-        backgroundColor: context.palette.surfaceAlt,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -487,58 +467,31 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Wrap(
-                            spacing: AppSpacing.sm,
-                            runSpacing: AppSpacing.xs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              TagPill(
-                                label: formatLabel,
-                                color: formatColor,
-                                icon: formatIcon,
-                              ),
-                              if (exercise.conceptName != null)
-                                TagPill(
-                                  label: sanitizeQuizMarkdown(
-                                    exercise.conceptName!,
-                                  ),
-                                  color: AppColors.brand,
-                                  icon: Icons.lightbulb_outline_rounded,
-                                ),
-                              TagPill(
-                                label: '${exercise.points} pts',
-                                color: AppColors.streak,
-                                icon: Icons.bolt_rounded,
-                              ),
-                            ],
+                          AssessmentQuestionCard(
+                            typeLabel: formatLabel,
+                            typeIcon: formatIcon,
+                            typeColor: formatColor,
+                            questionMarkdown: exercise.question,
+                            conceptLabel: exercise.conceptName,
+                            points: exercise.points,
+                            codeSnippet: (exercise.codeSnippet != null &&
+                                    exercise.codeSnippet!.trim().isNotEmpty)
+                                ? (exercise.type == ExerciseType.FILL_BLANK &&
+                                        _selectedOptionId != null
+                                    ? exercise.codeSnippet!.replaceFirst(
+                                        '___',
+                                        stripMarkdownToPlain(
+                                          options
+                                              .firstWhere(
+                                                (o) => o.id == _selectedOptionId,
+                                                orElse: () => options.first,
+                                              )
+                                              .text,
+                                        ),
+                                      )
+                                    : exercise.codeSnippet!)
+                                : null,
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          ResponsiveMarkdownBody(
-                            data: sanitizeQuizMarkdown(exercise.question),
-                            styleSheet: _inlineMarkdownStyle(
-                              context,
-                              baseStyle: context.text.titleLarge,
-                            ),
-                          ),
-                          if (exercise.codeSnippet != null &&
-                              exercise.codeSnippet!.trim().isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.md),
-                            IdeCodeBlock(
-                              code: exercise.type == ExerciseType.FILL_BLANK &&
-                                      _selectedOptionId != null
-                                  ? exercise.codeSnippet!.replaceFirst(
-                                      '___',
-                                      options
-                                          .firstWhere(
-                                            (o) => o.id == _selectedOptionId,
-                                            orElse: () => options.first,
-                                          )
-                                          .text
-                                          .replaceAll('`', ''),
-                                    )
-                                  : exercise.codeSnippet!,
-                            ),
-                          ],
                           const SizedBox(height: AppSpacing.lg),
                           if (isOrdering) ...[
                             _buildOrderingChallengeSection(context, options),
@@ -724,89 +677,23 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 }
               }
 
-              Color? cardBg;
-              Color? borderColor;
-              var badgeColor = context.palette.textMuted;
               IconData? trailingIcon;
 
               if (isPositionCorrect) {
-                cardBg = AppColors.success.withValues(alpha: 0.10);
-                borderColor = AppColors.success;
-                badgeColor = AppColors.success;
                 trailingIcon = Icons.check_circle_rounded;
               } else if (isPositionWrong) {
-                cardBg = AppColors.warning.withValues(alpha: 0.10);
-                borderColor = AppColors.warning;
-                badgeColor = AppColors.warning;
                 trailingIcon = Icons.swap_vert_circle_outlined;
-              } else if (isSelected) {
-                cardBg = AppColors.backend.withValues(alpha: 0.09);
-                borderColor = AppColors.backend;
-                badgeColor = AppColors.backend;
               }
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
-                child: SurfaceCard(
-                  onTap:
-                      hasSubmitted ? null : () => _toggleOrderedOption(opt.id),
-                  color: cardBg,
-                  borderColor: borderColor,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? badgeColor
-                              : badgeColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(
-                            color: badgeColor.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: stepNumber != null
-                            ? Text(
-                                '$stepNumber',
-                                style: context.text.labelLarge?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              )
-                            : Icon(
-                                Icons.drag_indicator_rounded,
-                                size: 16,
-                                color: context.palette.textMuted,
-                              ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: MarkdownBody(
-                          data: sanitizeQuizMarkdown(opt.text),
-                          styleSheet: _inlineMarkdownStyle(
-                            context,
-                            neutralizeEmphasis: true,
-                            baseStyle: context.text.bodyLarge?.copyWith(
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (trailingIcon != null) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        Icon(trailingIcon, color: badgeColor, size: 22),
-                      ],
-                    ],
-                  ),
-                ),
+              return AssessmentOptionTile(
+                badgeText: stepNumber != null ? '$stepNumber' : '•',
+                optionText: opt.text,
+                isSelected: isSelected && !hasSubmitted,
+                isCorrect: isPositionCorrect,
+                isWrong: isPositionWrong,
+                trailingIcon: trailingIcon,
+                onTap:
+                    hasSubmitted ? null : () => _toggleOrderedOption(opt.id),
               );
             },
           ),
@@ -826,84 +713,27 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             (isSelected && _result!.correct));
     final isWrongSelected = hasSubmitted && isSelected && !_result!.correct;
 
-    Color? cardBg;
-    Color? borderColor;
-    Color badgeColor = context.palette.textMuted;
     IconData? trailingIcon;
 
     if (isCorrectOption) {
-      cardBg = AppColors.success.withValues(alpha: 0.10);
-      borderColor = AppColors.success;
-      badgeColor = AppColors.success;
       trailingIcon = Icons.check_circle_rounded;
     } else if (isWrongSelected) {
-      cardBg = AppColors.warning.withValues(alpha: 0.10);
-      borderColor = AppColors.warning;
-      badgeColor = AppColors.warning;
       trailingIcon = Icons.cancel_rounded;
-    } else if (isSelected) {
-      cardBg = AppColors.brand.withValues(alpha: 0.08);
-      borderColor = AppColors.brand;
-      badgeColor = AppColors.brand;
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
-      child: SurfaceCard(
-        onTap: hasSubmitted
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                setState(() => _selectedOptionId = opt.id);
-              },
-        color: cardBg,
-        borderColor: borderColor,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: 14,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: badgeColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: badgeColor.withValues(alpha: 0.45)),
-              ),
-              child: Text(
-                letter,
-                style: context.text.labelLarge?.copyWith(
-                  color: badgeColor,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: MarkdownBody(
-                data: sanitizeQuizMarkdown(opt.text),
-                styleSheet: _inlineMarkdownStyle(
-                  context,
-                  neutralizeEmphasis: true,
-                  baseStyle: context.text.bodyLarge?.copyWith(
-                    fontWeight: (isSelected || isCorrectOption)
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                  ),
-                ),
-              ),
-            ),
-            if (trailingIcon != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              Icon(trailingIcon, color: badgeColor, size: 22),
-            ],
-          ],
-        ),
-      ),
+    return AssessmentOptionTile(
+      badgeText: letter,
+      optionText: opt.text,
+      isSelected: isSelected && !hasSubmitted,
+      isCorrect: isCorrectOption,
+      isWrong: isWrongSelected,
+      trailingIcon: trailingIcon,
+      onTap: hasSubmitted
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              setState(() => _selectedOptionId = opt.id);
+            },
     );
   }
 
@@ -1109,15 +939,23 @@ class _BottomCorrectionDrawer extends StatelessWidget {
       ),
     );
 
+    final tokens = context.tokens;
     return Container(
       decoration: BoxDecoration(
-        color: Color.lerp(context.colors.surface, color, 0.10),
+        color: tokens.surface,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadius.lg),
         ),
         border: Border(
-          top: BorderSide(color: color.withValues(alpha: 0.65), width: 1.5),
+          top: BorderSide(color: color, width: 2.5),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -1203,9 +1041,20 @@ class _BottomCorrectionDrawer extends StatelessWidget {
                             const SizedBox(height: AppSpacing.xs + 2),
                           ],
                           if (result.explanation.isNotEmpty)
-                            ResponsiveMarkdownBody(
-                              data: sanitizeQuizMarkdown(result.explanation),
-                              styleSheet: mdStyle,
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: tokens.brandSoft.withValues(alpha: 0.7),
+                                borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+                                border: Border.all(
+                                  color: tokens.brand.withValues(alpha: 0.18),
+                                ),
+                              ),
+                              child: ResponsiveMarkdownBody(
+                                data: sanitizeQuizMarkdown(result.explanation),
+                                styleSheet: mdStyle,
+                              ),
                             ),
                         ],
                       ),

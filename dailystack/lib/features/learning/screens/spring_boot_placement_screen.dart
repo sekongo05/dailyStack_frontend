@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/ide_code_block.dart';
+import '../../../core/widgets/assessment_widgets.dart';
 import '../../../core/widgets/inline_rich_text.dart';
-import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
 import '../../home/screens/home_screen.dart';
 import '../../practice/models/practice_models.dart';
-import '../../practice/screens/exercises_screen.dart';
 import '../../practice/screens/progress_screen.dart';
 import '../models/lesson_models.dart';
 import 'tracks_screen.dart';
@@ -410,62 +407,49 @@ class _SpringBootPlacementScreenState
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.sm,
-            AppSpacing.md,
-            AppSpacing.sm,
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Question ${_currentIndex + 1} / ${test.questions.length}',
-                    style: AppTheme.monoStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.brand,
-                    ),
-                  ),
-                  Text(
-                    'Seuil : ${test.requiredScorePercent} %',
-                    style: context.text.bodySmall,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: (_currentIndex + 1) / test.questions.length,
-                  minHeight: 6,
-                  backgroundColor: tokens.surfaceElevated,
-                  valueColor: AlwaysStoppedAnimation<Color>(tokens.brand),
-                ),
-              ),
-            ],
-          ),
+        AssessmentProgressHeader(
+          currentIndex: _currentIndex,
+          totalCount: test.questions.length,
+          badgeLabel: 'Test Global · Seuil ${test.requiredScorePercent} %',
         ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
-              ResponsiveMarkdownBody(
-                data: sanitizeQuizMarkdown(q.question),
-                styleSheet: MarkdownStyleSheet(
-                  p: context.text.titleMedium?.copyWith(height: 1.45),
-                ),
+              AssessmentQuestionCard(
+                typeLabel: switch (q.type) {
+                  ExerciseType.TRUE_FALSE => 'Vrai ou Faux',
+                  ExerciseType.CODE_SNIPPET => 'Analyse de code',
+                  ExerciseType.FILL_BLANK => 'Code à compléter',
+                  ExerciseType.SHORT_CHALLENGE => 'Ordre logique',
+                  _ => 'QCM',
+                },
+                typeIcon: switch (q.type) {
+                  ExerciseType.TRUE_FALSE => Icons.flaky_rounded,
+                  ExerciseType.CODE_SNIPPET => Icons.code_rounded,
+                  ExerciseType.FILL_BLANK => Icons.edit_note_rounded,
+                  ExerciseType.SHORT_CHALLENGE => Icons.format_list_numbered_rounded,
+                  _ => Icons.quiz_rounded,
+                },
+                typeColor: tokens.brand,
+                questionMarkdown: q.question,
+                conceptLabel: q.conceptName,
+                codeSnippet: (q.codeSnippet != null && q.codeSnippet!.trim().isNotEmpty)
+                    ? (q.type == ExerciseType.FILL_BLANK && selectedOptId != null
+                        ? q.codeSnippet!.replaceFirst(
+                            '___',
+                            stripMarkdownToPlain(
+                              q.options
+                                  .firstWhere(
+                                    (o) => o.id == selectedOptId,
+                                    orElse: () => q.options.first,
+                                  )
+                                  .text,
+                            ),
+                          )
+                        : q.codeSnippet!)
+                    : null,
               ),
-              if (q.codeSnippet != null && q.codeSnippet!.trim().isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
-                IdeCodeBlock(
-                  code: q.codeSnippet!,
-                  language: 'java',
-                ),
-              ],
               const SizedBox(height: AppSpacing.md),
               if (isOrdering) ...[
                 Text(
@@ -478,56 +462,22 @@ class _SpringBootPlacementScreenState
                     builder: (_) {
                       final pos = currentOrder.indexOf(opt.id);
                       final selected = pos >= 0;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: SurfaceCard(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() {
-                              final next = List<int>.from(currentOrder);
-                              if (selected) {
-                                next.remove(opt.id);
-                              } else {
-                                next.add(opt.id);
-                              }
-                              _orderedIdsByExId[q.id] = next;
-                            });
-                          },
-                          borderColor:
-                              selected ? tokens.brand : tokens.border,
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 28,
-                                height: 28,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? tokens.brand
-                                      : tokens.surfaceElevated,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  selected ? '${pos + 1}' : '•',
-                                  style: AppTheme.monoStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: selected
-                                        ? tokens.onBrand
-                                        : tokens.textMuted,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm + 4),
-                              Expanded(
-                                child: InlineRichText(
-                                  text: opt.text,
-                                  style: context.text.bodyMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      return AssessmentOptionTile(
+                        badgeText: selected ? '${pos + 1}' : '•',
+                        optionText: opt.text,
+                        isSelected: selected,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() {
+                            final next = List<int>.from(currentOrder);
+                            if (selected) {
+                              next.remove(opt.id);
+                            } else {
+                              next.add(opt.id);
+                            }
+                            _orderedIdsByExId[q.id] = next;
+                          });
+                        },
                       );
                     },
                   ),
@@ -539,53 +489,16 @@ class _SpringBootPlacementScreenState
                       final opt = q.options[i];
                       final selected = selectedOptId == opt.id;
                       final letter = i < _letters.length ? _letters[i] : '${i + 1}';
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: SurfaceCard(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() {
-                              _selectedOptionByExId[q.id] = opt.id;
-                            });
-                          },
-                          borderColor:
-                              selected ? tokens.brand : tokens.border,
-                          color: selected
-                              ? tokens.brand.withValues(alpha: 0.06)
-                              : null,
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 28,
-                                height: 28,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? tokens.brand
-                                      : tokens.surfaceElevated,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  letter,
-                                  style: AppTheme.monoStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: selected
-                                        ? tokens.onBrand
-                                        : tokens.textMuted,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm + 4),
-                              Expanded(
-                                child: InlineRichText(
-                                  text: opt.text,
-                                  style: context.text.bodyMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      return AssessmentOptionTile(
+                        badgeText: letter,
+                        optionText: opt.text,
+                        isSelected: selected,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() {
+                            _selectedOptionByExId[q.id] = opt.id;
+                          });
+                        },
                       );
                     },
                   ),
