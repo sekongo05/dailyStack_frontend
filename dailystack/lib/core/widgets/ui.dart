@@ -454,9 +454,16 @@ class AppLogo extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: radius,
-          child: CustomPaint(
-            size: Size(size, size),
-            painter: _DsGlassLogoPainter(tokens: tokens),
+          child: Image.asset(
+            'assets/images/app_logo.png',
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (_, _, _) => CustomPaint(
+              size: Size(size, size),
+              painter: _DsGlassLogoPainter(tokens: tokens),
+            ),
           ),
         ),
       ),
