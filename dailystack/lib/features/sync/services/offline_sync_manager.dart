@@ -34,17 +34,15 @@ class OfflineSyncState {
 }
 
 class OfflineSyncNotifier extends StateNotifier<OfflineSyncState> {
-  final SyncService _syncService;
   final LocalDatabase _localDb;
   final Connectivity _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _subscription;
 
   OfflineSyncNotifier({
-    required SyncService syncService,
+    SyncService? syncService,
     required LocalDatabase localDb,
     Connectivity? connectivity,
-  })  : _syncService = syncService,
-        _localDb = localDb,
+  })  : _localDb = localDb,
         _connectivity = connectivity ?? Connectivity(),
         super(const OfflineSyncState()) {
     _init();
@@ -54,22 +52,21 @@ class OfflineSyncNotifier extends StateNotifier<OfflineSyncState> {
     try {
       final results = await _connectivity.checkConnectivity();
       final online = _hasConnection(results);
-      final pending = await _localDb.getPendingCount();
-      final lastTs = await _localDb.getLastSyncTimestamp();
+
+      // Mode cache de lecture uniquement : purge d'éventuelles anciennes files.
+      final pending = await _localDb.getPendingActions();
+      if (pending.isNotEmpty) {
+        await _localDb.clearPendingActions(pending.map((e) => e.id).toList());
+      }
 
       state = state.copyWith(
         isOnline: online,
-        pendingCount: pending,
-        lastSyncTimestamp: lastTs,
+        pendingCount: 0,
       );
 
       _subscription = _connectivity.onConnectivityChanged.listen((results) {
         final nowOnline = _hasConnection(results);
-        final wasOffline = !state.isOnline;
         state = state.copyWith(isOnline: nowOnline);
-        if (nowOnline && (wasOffline || state.pendingCount > 0)) {
-          syncNow();
-        }
       });
     } catch (_) {
       // En environnement de test sans plugin natif connectivity/sqflite
@@ -129,49 +126,7 @@ class OfflineSyncNotifier extends StateNotifier<OfflineSyncState> {
     state = state.copyWith(pendingCount: pending);
   }
 
-  Future<void> syncNow() async {
-    if (state.isSyncing || !state.isOnline) return;
-    state = state.copyWith(isSyncing: true);
-
-    try {
-      final pending = await _localDb.getPendingActions();
-      if (pending.isNotEmpty) {
-        final progresses = pending
-            .where((e) => e.actionType == 'progress')
-            .map((e) => e.payload)
-            .toList();
-        final attempts = pending
-            .where((e) => e.actionType == 'attempt')
-            .map((e) => e.payload)
-            .toList();
-        final bookmarks = pending
-            .where((e) => e.actionType == 'bookmark')
-            .map((e) => e.payload)
-            .toList();
-
-        await _syncService.pushSync(
-          progresses: progresses,
-          attempts: attempts,
-          bookmarks: bookmarks,
-        );
-        await _localDb.clearPendingActions(pending.map((e) => e.id).toList());
-      }
-
-      final pulled = await _syncService.pullSync();
-      await _localDb.cacheLessons(pulled.availableLessons);
-      await _localDb.cacheNews(pulled.cachedNews);
-      await _localDb.setLastSyncTimestamp(pulled.serverTimestamp);
-
-      state = state.copyWith(
-        isSyncing: false,
-        pendingCount: 0,
-        lastSyncTimestamp: pulled.serverTimestamp,
-      );
-    } catch (_) {
-      final remaining = await _localDb.getPendingCount();
-      state = state.copyWith(isSyncing: false, pendingCount: remaining);
-    }
-  }
+  Future<void> syncNow() async {}
 
   @override
   void dispose() {

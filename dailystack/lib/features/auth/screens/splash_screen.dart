@@ -53,7 +53,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             TextSizePreference.LARGE => 1.15,
           };
         }
-        container.read(offlineSyncProvider.notifier).syncNow();
       } catch (_) {
         // Le DioClient redirigera vers /login si la session a expiré (401 + refresh échoué).
       }

@@ -232,12 +232,12 @@ class _WatchScreenState extends ConsumerState<WatchScreen> {
     try {
       bookmarked =
           await ref.read(newsServiceProvider).toggleBookmark(item.id);
-    } catch (_) {
-      bookmarked = !item.bookmarked;
-      await ref.read(offlineSyncProvider.notifier).queueBookmark(
-            newsId: item.id,
-            bookmarked: bookmarked,
-          );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(userFriendlyError(e))),
+      );
+      return;
     }
     if (!mounted) return;
     if (_onlyBookmarks && !bookmarked) {

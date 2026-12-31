@@ -71,7 +71,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           );
       ref.read(currentUserProvider.notifier).state = auth.user;
       applyUserPreferences(ref, auth.user.preferences);
-      ref.read(offlineSyncProvider.notifier).syncNow();
       if (mounted) {
         context.go('/home');
       }

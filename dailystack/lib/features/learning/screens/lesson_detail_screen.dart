@@ -341,23 +341,9 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         await ref.read(localDatabaseProvider).removeCachedLesson(_effectiveLessonId);
         return;
       }
-      await ref.read(offlineSyncProvider.notifier).queueProgress(
-            lessonId: _effectiveLessonId,
-            lastReadSectionIndex: sectionIndex,
-            scrollOffsetRatio: ratio,
-            status: markAsCompleted ? 'COMPLETED' : 'IN_PROGRESS',
-          );
       if (mounted && markAsCompleted) {
-        setState(() {
-          _isCompleted = true;
-          _scrollRatio = 1.0;
-        });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Bravo ! Progrès sauvegardés sur votre appareil, envoi automatique dès que possible.',
-            ),
-          ),
+          SnackBar(content: Text(userFriendlyError(e))),
         );
       }
     }
