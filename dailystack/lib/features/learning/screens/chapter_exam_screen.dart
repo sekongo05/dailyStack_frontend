@@ -7,6 +7,7 @@ import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ide_code_block.dart';
+import '../../../core/widgets/inline_rich_text.dart';
 import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
@@ -530,8 +531,8 @@ class _ChapterExamScreenState extends ConsumerState<ChapterExamScreen> {
                               ),
                               const SizedBox(width: AppSpacing.sm + 4),
                               Expanded(
-                                child: Text(
-                                  sanitizeQuizMarkdown(opt.text),
+                                child: InlineRichText(
+                                  text: opt.text,
                                   style: context.text.bodyMedium,
                                 ),
                               ),
@@ -588,8 +589,8 @@ class _ChapterExamScreenState extends ConsumerState<ChapterExamScreen> {
                               ),
                               const SizedBox(width: AppSpacing.sm + 4),
                               Expanded(
-                                child: Text(
-                                  sanitizeQuizMarkdown(opt.text),
+                                child: InlineRichText(
+                                  text: opt.text,
                                   style: context.text.bodyMedium,
                                 ),
                               ),
@@ -796,15 +797,15 @@ class _ChapterExamScreenState extends ConsumerState<ChapterExamScreen> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        sanitizeQuizMarkdown(qr.question),
+                      InlineRichText(
+                        text: qr.question,
                         style: context.text.bodyMedium,
                       ),
                       if (qr.explanation != null &&
                           qr.explanation!.trim().isNotEmpty) ...[
                         const SizedBox(height: 6),
-                        Text(
-                          sanitizeQuizMarkdown(qr.explanation!),
+                        InlineRichText(
+                          text: qr.explanation!,
                           style: context.text.bodySmall,
                         ),
                       ],

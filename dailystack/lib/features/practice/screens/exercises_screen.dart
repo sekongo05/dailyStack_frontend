@@ -7,6 +7,7 @@ import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ide_code_block.dart';
+import '../../../core/widgets/inline_rich_text.dart';
 import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
@@ -16,18 +17,7 @@ import '../../learning/screens/tracks_screen.dart';
 import '../models/practice_models.dart';
 import 'progress_screen.dart';
 
-String sanitizeQuizMarkdown(String raw) {
-  if (raw.isEmpty) return raw;
-  return raw
-      .replaceAll(r'\r\n', '\n')
-      .replaceAll(r'\n', '\n')
-      .replaceAll(r'\t', '  ')
-      .replaceAll(r'\"', '"')
-      .replaceAll(r'\times', '×')
-      .replaceAll(r'\le', '≤')
-      .replaceAll(r'\ge', '≥')
-      .trim();
-}
+String sanitizeQuizMarkdown(String raw) => sanitizeInlineMarkdown(raw);
 
 class ExercisesScreen extends ConsumerStatefulWidget {
   final int lessonId;
@@ -554,9 +544,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                             _buildOrderingChallengeSection(context, options),
                           ] else if (exercise.type == ExerciseType.FILL_BLANK &&
                               options.isNotEmpty) ...[
-                            Text(
-                              'Touchez la bonne puce pour compléter `___` :',
-                              style: context.text.bodySmall,
+                            const InlineRichText(
+                              text: 'Touchez la bonne puce pour compléter `___` :',
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Wrap(
@@ -566,8 +555,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                                 for (final opt in options)
                                   ChoiceChip(
                                     label: Text(
-                                      sanitizeQuizMarkdown(opt.text)
-                                          .replaceAll('`', ''),
+                                      stripMarkdownToPlain(opt.text),
                                       style: const TextStyle(
                                         fontFamily: 'monospace',
                                         fontWeight: FontWeight.w600,
@@ -1070,10 +1058,8 @@ class _OrderedSolutionCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        sanitizeQuizMarkdown(
-                          optionById[correctOrderedIds[i]]!.text,
-                        ),
+                      child: InlineRichText(
+                        text: optionById[correctOrderedIds[i]]!.text,
                         style: context.text.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),

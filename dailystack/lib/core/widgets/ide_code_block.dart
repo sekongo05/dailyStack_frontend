@@ -203,8 +203,9 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
       widget.language ?? fenceLang,
     );
 
+    final isNarrow = MediaQuery.sizeOf(context).width < 440;
     final monoStyle = GoogleFonts.jetBrainsMono(
-      fontSize: 13,
+      fontSize: isNarrow ? 12.2 : 13.0,
       height: 1.55,
       color: tokens.codeText,
     );
@@ -311,16 +312,12 @@ class _IdeCodeBlockState extends State<IdeCodeBlock> {
               ],
             ),
           ),
-          Scrollbar(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: SelectableText.rich(
-                TextSpan(
-                  style: monoStyle,
-                  children: _highlightCode(cleanCode, monoStyle, tokens),
-                ),
+          Padding(
+            padding: EdgeInsets.all(isNarrow ? 12.0 : AppSpacing.md),
+            child: SelectableText.rich(
+              TextSpan(
+                style: monoStyle,
+                children: _highlightCode(cleanCode, monoStyle, tokens),
               ),
             ),
           ),
