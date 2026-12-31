@@ -81,7 +81,7 @@
   <div id="pwa-splash">
     <img src="icons/Icon-192.png" alt="DailyStack">
     <div class="title">DailyStack</div>
-    <div class="subtitle">Java · Spring Boot · 5 min/jour</div>
+    <div class="subtitle">Java · Spring Boot · 1 leçon/jour</div>
     <div class="spinner"></div>
   </div>
 
@@ -175,6 +175,40 @@
         setTimeout(function () { splash.remove(); }, 260);
       }
     });
+
+    // Vérification automatique des nouvelles versions PWA (iOS / Android)
+    if ('serviceWorker' in navigator) {
+      var dsReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (dsReloading) return;
+        dsReloading = true;
+        try {
+          if (sessionStorage.getItem('ds_sw_reloaded') === '1') {
+            sessionStorage.removeItem('ds_sw_reloaded');
+            return;
+          }
+          sessionStorage.setItem('ds_sw_reloaded', '1');
+        } catch (_) {}
+        window.location.reload();
+      });
+
+      function dsCheckForUpdates() {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (reg) {
+            reg.update().catch(function () {});
+          });
+        }).catch(function () {});
+      }
+
+      window.addEventListener('load', function () {
+        setTimeout(dsCheckForUpdates, 1500);
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          dsCheckForUpdates();
+        }
+      });
+    }
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
