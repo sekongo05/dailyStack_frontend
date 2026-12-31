@@ -178,6 +178,22 @@ class LocalDatabase {
     return LessonDetail.fromJson(raw as Map<String, dynamic>);
   }
 
+  Future<void> removeCachedLesson(int lessonId) async {
+    if (kIsWeb) {
+      final map = _readWebMap(_webLessonsKey);
+      if (map.remove(lessonId.toString()) != null) {
+        _webStore.write(_webLessonsKey, jsonEncode(map));
+      }
+      return;
+    }
+    final db = await database;
+    await db.delete(
+      'cached_lessons',
+      where: 'id = ?',
+      whereArgs: [lessonId],
+    );
+  }
+
   Future<void> cacheNews(List<TechNewsSummary> news) async {
     if (news.isEmpty) return;
     if (kIsWeb) {
