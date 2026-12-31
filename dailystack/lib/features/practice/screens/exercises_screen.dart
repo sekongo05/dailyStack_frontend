@@ -176,20 +176,9 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         setState(() => _rereadRequired = true);
         return;
       }
-      await ref.read(offlineSyncProvider.notifier).queueAttempt(
-            exerciseId: exercise.id,
-            selectedOptionId: selectedOpt,
-            orderedOptionIds: orderedIds,
-            submittedText: textAnswer,
-            confidenceLevel: 2,
-          );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Réponse enregistrée sur votre appareil, envoi automatique dès que possible.',
-          ),
-        ),
+        SnackBar(content: Text(userFriendlyError(e))),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -228,18 +217,11 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         _finalizeResult = res;
         _lessonValidated = res.passed;
       });
-    } catch (_) {
-      final fallbackPassed = (_correctCount / _initialExerciseCount) >= 0.70;
-      if (fallbackPassed) {
-        await ref.read(offlineSyncProvider.notifier).queueProgress(
-              lessonId: widget.lessonId,
-              lastReadSectionIndex: 7,
-              scrollOffsetRatio: 1.0,
-              status: 'COMPLETED',
-            );
-      }
+    } catch (e) {
       if (mounted) {
-        setState(() => _lessonValidated = fallbackPassed);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(userFriendlyError(e))),
+        );
       }
     } finally {
       if (mounted) {
