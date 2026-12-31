@@ -247,10 +247,10 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
   bool _showJumpToActive = false;
   double? _lastActiveOffset;
 
-  static const double _globalBannerApproxHeight = 148.0;
-  static const double _chapterHeaderApproxHeight = 172.0;
-  static const double _standardRowHeight = 112.0;
-  static const double _activeRowHeight = 134.0;
+  static const double _globalBannerApproxHeight = 176.0;
+  static const double _chapterHeaderApproxHeight = 192.0;
+  static const double _standardRowHeight = 138.0;
+  static const double _activeRowHeight = 162.0;
 
   @override
   void initState() {
@@ -358,9 +358,9 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
       if (item is _ChapterHeaderItem) {
-        final topSpacing = i == 0 ? 0.0 : AppSpacing.lg;
+        final topSpacing = i == 0 ? AppSpacing.sm : AppSpacing.xl;
         chapterOffsets[item.track.level] = math.max(0.0, y + topSpacing - 12);
-        y += topSpacing + _chapterHeaderApproxHeight + AppSpacing.md;
+        y += topSpacing + _chapterHeaderApproxHeight + AppSpacing.lg;
       } else if (item is _LessonCircleItem) {
         final isActive =
             item.lesson.status == LessonProgressStatus.IN_PROGRESS ||
@@ -370,7 +370,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
         }
         y += isActive ? _activeRowHeight : _standardRowHeight;
       } else if (item is _ChapterExamItem) {
-        y += 108.0;
+        y += 136.0;
       }
     }
     return (chapterOffsets: chapterOffsets, activeOffset: activeOffset);
@@ -506,9 +506,9 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                       SliverPadding(
                                         padding: const EdgeInsets.fromLTRB(
                                           AppSpacing.md,
-                                          AppSpacing.sm,
                                           AppSpacing.md,
-                                          AppSpacing.sm,
+                                          AppSpacing.md,
+                                          AppSpacing.md,
                                         ),
                                         sliver: SliverToBoxAdapter(
                                           child: Column(
@@ -526,7 +526,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                               ),
                                               if (isChapter3Locked) ...[
                                                 const SizedBox(
-                                                  height: AppSpacing.sm,
+                                                  height: 14,
                                                 ),
                                                 _SpringBootFastTrackCard(
                                                   onTap: () async {
@@ -546,7 +546,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                         AppSpacing.md,
                                         AppSpacing.xs,
                                         AppSpacing.md,
-                                        124,
+                                        56,
                                       ),
                                       sliver: SliverList.builder(
                                         itemCount: roadmapItems.length,
@@ -556,11 +556,11 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
                                             _ChapterHeaderItem() => Padding(
                                                 padding: EdgeInsets.only(
                                                   top: index == 0
-                                                      ? 0
-                                                      : AppSpacing.lg,
+                                                      ? AppSpacing.sm
+                                                      : AppSpacing.xl,
                                                   bottom: item.isCollapsed
-                                                      ? 0
-                                                      : AppSpacing.md,
+                                                      ? AppSpacing.sm
+                                                      : AppSpacing.lg,
                                                 ),
                                                 child: _ChapterRectangleBanner(
                                                   track: item.track,
@@ -779,10 +779,10 @@ class _ChapterQuickNavDelegate extends SliverPersistentHeaderDelegate {
   });
 
   @override
-  double get minExtent => 52;
+  double get minExtent => 58;
 
   @override
-  double get maxExtent => 52;
+  double get maxExtent => 58;
 
   @override
   Widget build(
@@ -792,7 +792,7 @@ class _ChapterQuickNavDelegate extends SliverPersistentHeaderDelegate {
   ) {
     final tokens = context.tokens;
     return Container(
-      height: 52,
+      height: 58,
       decoration: BoxDecoration(
         color: tokens.background,
         border: Border(bottom: BorderSide(color: tokens.border)),
@@ -801,10 +801,10 @@ class _ChapterQuickNavDelegate extends SliverPersistentHeaderDelegate {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: 8,
+          vertical: 10,
         ),
         itemCount: tracks.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           final track = tracks[index];
           final isLocked = track.lessons.isNotEmpty &&
@@ -1028,8 +1028,8 @@ class _ChapterRectangleBanner extends StatelessWidget {
         onTap: isLocked ? onLockedTap : onToggleCollapse,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
+            horizontal: AppSpacing.md + 4,
+            vertical: AppSpacing.md + 4,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1188,14 +1188,14 @@ class _LessonCircleRow extends StatelessWidget {
         isInProgress || lesson.status == LessonProgressStatus.AVAILABLE;
     final kind = _stepNodeKindFor(item.indexInChapter, item.totalInChapter);
 
-    final double rowHeight = isActive ? 134.0 : 112.0;
+    final double rowHeight = isActive ? 162.0 : 138.0;
     final double baseSize = switch (kind) {
       _StepNodeKind.boss => 64.0,
       _StepNodeKind.milestone => 60.0,
       _StepNodeKind.standard => 54.0,
     };
     final double circleSize = isActive ? math.max(baseSize, 66.0) : baseSize;
-    final double circleCenterY = isActive ? 54.0 : 38.0;
+    final double circleCenterY = isActive ? 68.0 : 54.0;
 
     return SizedBox(
       height: rowHeight,
@@ -1298,9 +1298,9 @@ class _LessonCircleRow extends StatelessWidget {
               ),
               if (topBadgeText != null)
                 Positioned(
-                  left: (currX - 62).clamp(0.0, math.max(0.0, width - 124)),
-                  top: 0,
-                  width: 124,
+                  left: (currX - 66).clamp(0.0, math.max(0.0, width - 132)),
+                  top: 2,
+                  width: 132,
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -1393,7 +1393,7 @@ class _LessonCircleRow extends StatelessWidget {
               ),
               Positioned(
                 left: labelLeft,
-                top: circleCenterY + circleSize / 2 + 6,
+                top: circleCenterY + circleSize / 2 + 10,
                 width: labelWidth,
                 child: GestureDetector(
                   onTap: isLocked ? onLockedTap : onTapUnlocked,
@@ -1414,6 +1414,7 @@ class _LessonCircleRow extends StatelessWidget {
                               isActive ? FontWeight.w700 : FontWeight.w600,
                         ),
                       ),
+                      const SizedBox(height: 3),
                       Text(
                         captionSub,
                         maxLines: 1,
@@ -1631,7 +1632,7 @@ class _ChapterExamRow extends StatelessWidget {
                 : 'Disponible maintenant · ${exam.questionCount} questions (≥ ${exam.requiredScorePercent} %)';
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.lg),
       child: SurfaceCard(
         onTap: onTap,
         borderColor: isLocked ? tokens.border : accent,
