@@ -223,7 +223,7 @@ class LessonObjectivesList extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm + 2),
               Expanded(
-                child: MarkdownBody(
+                child: ResponsiveMarkdownBody(
                   data: parsed.items[i],
                   selectable: true,
                   styleSheet: compactMdStyle,
@@ -414,7 +414,7 @@ class _TakeawayCheckRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm + 2),
             Expanded(
-              child: MarkdownBody(
+              child: ResponsiveMarkdownBody(
                 data: text,
                 selectable: false,
                 styleSheet: mdStyle,
@@ -443,12 +443,39 @@ class MentalDiagramCard extends StatefulWidget {
 }
 
 class _MentalDiagramCardState extends State<MentalDiagramCard> {
-  final ScrollController _hController = ScrollController();
-
-  @override
-  void dispose() {
-    _hController.dispose();
-    super.dispose();
+  void _openFullScreenZoom(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Schéma mental'),
+            leading: IconButton(
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+          body: InteractiveViewer(
+            minScale: 0.6,
+            maxScale: 3.5,
+            boundaryMargin: const EdgeInsets.all(48),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: SelectableText(
+                  widget.diagramText,
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: ctx.tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -467,7 +494,7 @@ class _MentalDiagramCardState extends State<MentalDiagramCard> {
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs + 4,
+              vertical: AppSpacing.xs + 2,
             ),
             decoration: BoxDecoration(
               color: widget.accentColor.withValues(alpha: 0.08),
@@ -483,24 +510,55 @@ class _MentalDiagramCardState extends State<MentalDiagramCard> {
                   color: widget.accentColor,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  'SCHÉMA MENTAL',
-                  style: context.text.labelSmall?.copyWith(
-                    color: widget.accentColor,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
+                Expanded(
+                  child: Text(
+                    'SCHÉMA MENTAL',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelSmall?.copyWith(
+                      color: widget.accentColor,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => _openFullScreenZoom(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.zoom_out_map_rounded,
+                          size: 14,
+                          color: widget.accentColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Agrandir',
+                          style: context.text.labelSmall?.copyWith(
+                            color: widget.accentColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          Scrollbar(
-            controller: _hController,
-            thumbVisibility: true,
-            child: SingleChildScrollView(
-              controller: _hController,
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.all(AppSpacing.md),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
               child: SelectableText(
                 widget.diagramText,
                 style: GoogleFonts.jetBrainsMono(

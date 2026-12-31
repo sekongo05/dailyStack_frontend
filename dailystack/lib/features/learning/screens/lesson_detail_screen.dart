@@ -9,6 +9,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/domain_badge.dart';
 import '../../../core/widgets/ide_code_block.dart';
+import '../../../core/widgets/inline_rich_text.dart';
 import '../../../core/widgets/responsive_markdown_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui.dart';
@@ -729,20 +730,46 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
     );
 
     if (section.sectionType == SectionType.TITLE) {
+      final tokens = context.tokens;
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(AppSpacing.md + 2),
         decoration: BoxDecoration(
-          color: domainAccent.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: domainAccent.withValues(alpha: 0.3)),
+          gradient: LinearGradient(
+            colors: [
+              tokens.brandSoft,
+              tokens.surface,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.md + 2),
+          border: Border(
+            left: BorderSide(color: domainAccent, width: 4),
+            top: BorderSide(color: domainAccent.withValues(alpha: 0.22)),
+            right: BorderSide(color: domainAccent.withValues(alpha: 0.22)),
+            bottom: BorderSide(color: domainAccent.withValues(alpha: 0.22)),
+          ),
         ),
-        child: Row(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: domainAccent, size: 22),
-            const SizedBox(width: AppSpacing.sm + 2),
-            Expanded(child: fullBody),
+            Row(
+              children: [
+                Icon(icon, color: domainAccent, size: 17),
+                const SizedBox(width: 6),
+                Text(
+                  'POURQUOI C\'EST ESSENTIEL',
+                  style: context.text.labelSmall?.copyWith(
+                    color: domainAccent,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs + 4),
+            fullBody,
           ],
         ),
       );
@@ -847,18 +874,35 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        header,
-        const SizedBox(height: AppSpacing.sm + 2),
-        fullBody,
-      ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md + 2),
+      decoration: BoxDecoration(
+        color: context.tokens.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: context.tokens.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          const SizedBox(height: AppSpacing.sm + 4),
+          fullBody,
+        ],
+      ),
     );
   }
 
   Widget _buildLessonHeaderMeta(LessonDetail lesson, Color domainAccent) {
     final levelText = DailyLessonSummary.levelLabel(lesson.level);
+    final humanPrereqs = cleanHumanPrerequisites(lesson.prerequisites);
+    final keywordTags = (lesson.keywords ?? '')
+        .split(RegExp(r'\s*,\s*'))
+        .map((k) => k.trim())
+        .where((k) => k.isNotEmpty)
+        .take(3)
+        .toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -884,9 +928,35 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         ),
         const SizedBox(height: AppSpacing.sm + 2),
         Text(lesson.title, style: context.text.headlineMedium),
-        if (lesson.prerequisites != null &&
-            lesson.prerequisites!.trim().isNotEmpty &&
-            lesson.prerequisites!.trim().toLowerCase() != 'aucun') ...[
+        if (keywordTags.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final kw in keywordTags)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.tokens.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: Border.all(color: context.tokens.border),
+                  ),
+                  child: Text(
+                    kw,
+                    style: context.text.labelSmall?.copyWith(
+                      color: context.tokens.textMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (humanPrereqs.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
           Container(
             padding: const EdgeInsets.symmetric(
@@ -894,9 +964,9 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
               vertical: AppSpacing.xs + 4,
             ),
             decoration: BoxDecoration(
-              color: context.palette.surfaceAlt,
+              color: context.tokens.surface,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: context.palette.border),
+              border: Border.all(color: context.tokens.border),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -909,7 +979,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
                 const SizedBox(width: AppSpacing.xs + 4),
                 Expanded(
                   child: Text(
-                    'Prérequis : ${lesson.prerequisites!.trim()}',
+                    'Prérequis : $humanPrereqs',
                     style: context.text.bodySmall,
                   ),
                 ),
@@ -1871,7 +1941,7 @@ class _CodeComparisonCardState extends State<_CodeComparisonCard> {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          MarkdownBody(
+          ResponsiveMarkdownBody(
             data: _showGood ? widget.goodMarkdown : widget.badMarkdown,
             selectable: true,
             styleSheet: widget.mdStyle,
@@ -1918,7 +1988,7 @@ class _InterviewCalloutCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs + 2),
-          MarkdownBody(
+          ResponsiveMarkdownBody(
             data: markdown,
             selectable: true,
             styleSheet: mdStyle,
@@ -1996,29 +2066,89 @@ class _InlineCheckCardState extends ConsumerState<_InlineCheckCard> {
             ],
           ),
           const SizedBox(height: AppSpacing.xs + 2),
-          Text(ex.question, style: context.text.bodyMedium),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final opt in ex.options)
-                ChoiceChip(
-                  label: Text(opt.text),
-                  selected: _selectedOptionId == opt.id,
-                  onSelected:
-                      _result == null ? (_) => _submit(opt.id) : null,
-                ),
-            ],
+          InlineRichText(
+            text: ex.question,
+            style: context.text.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.tokens.textPrimary,
+            ),
           ),
+          const SizedBox(height: AppSpacing.sm + 2),
+          for (final opt in ex.options) ...[
+            Builder(
+              builder: (_) {
+                final selected = _selectedOptionId == opt.id;
+                final isRight = _result != null &&
+                    (_result!.correctOptionId == opt.id ||
+                        (selected && _result!.correct));
+                final isWrong =
+                    _result != null && selected && !_result!.correct;
+                final borderColor = isRight
+                    ? AppColors.success
+                    : isWrong
+                        ? AppColors.error
+                        : selected
+                            ? AppColors.brand
+                            : context.tokens.border;
+                final bgColor = isRight
+                    ? AppColors.success.withValues(alpha: 0.08)
+                    : isWrong
+                        ? AppColors.error.withValues(alpha: 0.08)
+                        : context.tokens.surface;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    onTap: _result == null ? () => _submit(opt.id) : null,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: bgColor,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        border: Border.all(
+                          color: borderColor,
+                          width: (isRight || isWrong || selected) ? 1.4 : 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: InlineRichText(
+                              text: opt.text,
+                              style: context.text.bodyMedium,
+                            ),
+                          ),
+                          if (isRight)
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 18,
+                              color: AppColors.success,
+                            )
+                          else if (isWrong)
+                            const Icon(
+                              Icons.cancel_rounded,
+                              size: 18,
+                              color: AppColors.error,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
           if (_submitting) ...[
             const SizedBox(height: AppSpacing.xs),
             const LinearProgressIndicator(),
           ],
           if (_result != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              _result!.correct
+            const SizedBox(height: AppSpacing.xs + 2),
+            InlineRichText(
+              text: _result!.correct
                   ? '✅ ${_result!.optionFeedback ?? _result!.explanation}'
                   : '❌ ${_result!.optionFeedback ?? _result!.explanation}',
               style: context.text.bodySmall?.copyWith(
