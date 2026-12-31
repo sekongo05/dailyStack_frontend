@@ -93,7 +93,7 @@ class _NewsDetailScreenState extends ConsumerState<NewsDetailScreen> {
         return;
       }
       setState(() {
-        _error = e.toString();
+        _error = userFriendlyError(e);
         _isLoading = false;
       });
     }

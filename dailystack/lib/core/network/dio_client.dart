@@ -38,6 +38,12 @@ class DioClient {
   static ApiException mapError(DioException e) {
     final statusCode = e.response?.statusCode;
     final data = e.response?.data;
+    if (statusCode != null && statusCode >= 500) {
+      return ApiException(
+        'Le service est momentanément indisponible. Veuillez réessayer dans quelques instants.',
+        statusCode: statusCode,
+      );
+    }
     if (data is Map<String, dynamic>) {
       final rawMessage = data['message'] as String?;
       final rawData = data['data'];

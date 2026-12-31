@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/network/api_response.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
@@ -191,7 +192,7 @@ class _WatchScreenState extends ConsumerState<WatchScreen> {
       }
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = userFriendlyError(e);
         _isLoading = false;
       });
     }
