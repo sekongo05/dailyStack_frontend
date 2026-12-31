@@ -34,17 +34,34 @@ String sanitizeErrorMessage(String? raw) {
     'socketexception',
     'httpexception',
     'dioexception',
+    'clientexception',
+    'xmlhttprequest',
     'null check operator',
+    'rangeerror',
+    'stateerror',
+    'assertion',
     'stacktrace',
     'stack trace',
     'java.',
     'org.springframework',
+    'hibernate',
+    'jdbc',
+    'psql',
+    'postgres',
+    'sql',
+    'relation "',
+    'constraint',
+    'connection refused',
+    'timed out',
+    'timeout',
+    'avec id :',
+    'id : \'',
     '<html',
     '<!doctype',
   ];
   for (final marker in technicalMarkers) {
     if (lower.contains(marker)) {
-      return 'Une erreur technique est survenue. Veuillez réessayer plus tard.';
+      return 'Une erreur est survenue. Veuillez réessayer dans quelques instants.';
     }
   }
   return raw;

@@ -46,7 +46,10 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   bool _isCompleted = false;
   bool _rereadRequired = false;
   bool _completingReread = false;
+  bool _staleLessonNotFound = false;
   String? _error;
+
+  int get _effectiveLessonId => _lesson?.id ?? widget.lessonId;
 
   @override
   void initState() {
@@ -113,7 +116,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       }
       setState(() => _completingReread = true);
       try {
-        await ref.read(lessonServiceProvider).completeReread(widget.lessonId);
+        await ref.read(lessonServiceProvider).completeReread(_effectiveLessonId);
         if (mounted) {
           setState(() => _rereadRequired = false);
         }
@@ -131,7 +134,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
       }
     }
     if (!mounted) return;
-    await context.push('/lessons/${widget.lessonId}/exercises');
+    await context.push('/lessons/$_effectiveLessonId/exercises');
     await _loadLessonCacheFirst();
   }
 
@@ -180,6 +183,33 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
         await localDb.cacheLessons([fresh]);
         if (mounted) {
           _applyLoadedLesson(fresh, preserveViewport: true);
+        }
+      } on ApiException catch (e) {
+        if (e.statusCode == 404) {
+          await localDb.removeCachedLesson(widget.lessonId);
+          final code = cached.curriculumCode;
+          if (code != null && code.isNotEmpty) {
+            try {
+              final byCode = await ref
+                  .read(lessonServiceProvider)
+                  .getLessonByCode(code);
+              await localDb.cacheLessons([byCode]);
+              if (mounted) {
+                _applyLoadedLesson(byCode, preserveViewport: true);
+                unawaited(_loadInlineCheck());
+              }
+              return;
+            } catch (_) {}
+          }
+          if (mounted) {
+            setState(() {
+              _staleLessonNotFound = true;
+              _lesson = null;
+              _isLoading = false;
+              _error =
+                  'Cette leçon a été mise à jour ou déplacée. Retournez à l’accueil ou au parcours pour actualiser votre programme.';
+            });
+          }
         }
       } catch (_) {}
       return;
@@ -278,7 +308,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   }
 
   Future<void> _saveProgress({bool markAsCompleted = false}) async {
-    if (_sections.isEmpty) return;
+    if (_sections.isEmpty || _staleLessonNotFound) return;
 
     final ratio = double.parse(
       (markAsCompleted ? 1.0 : _scrollRatio).toStringAsFixed(2),
@@ -288,7 +318,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
 
     try {
       await ref.read(lessonServiceProvider).updateProgress(
-            lessonId: widget.lessonId,
+            lessonId: _effectiveLessonId,
             lastReadSectionIndex: sectionIndex,
             scrollOffsetRatio: ratio,
             markAsCompleted: markAsCompleted,
@@ -305,9 +335,14 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
           ),
         );
       }
-    } catch (_) {
+    } catch (e) {
+      if (e is ApiException && e.statusCode == 404) {
+        _staleLessonNotFound = true;
+        await ref.read(localDatabaseProvider).removeCachedLesson(_effectiveLessonId);
+        return;
+      }
       await ref.read(offlineSyncProvider.notifier).queueProgress(
-            lessonId: widget.lessonId,
+            lessonId: _effectiveLessonId,
             lastReadSectionIndex: sectionIndex,
             scrollOffsetRatio: ratio,
             status: markAsCompleted ? 'COMPLETED' : 'IN_PROGRESS',
@@ -539,10 +574,12 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   ) {
     final cleaned = _cleanSectionMarkdown(section.contentMarkdown);
     final isIllustration = section.sectionType == SectionType.ILLUSTRATIONS;
-    final flows = _extractArchitectureFlows(
-      cleaned,
-      isIllustrationSection: isIllustration,
-    );
+    final flows = isIllustration
+        ? const <List<String>>[]
+        : _extractArchitectureFlows(
+            cleaned,
+            isIllustrationSection: false,
+          );
     final segments = _segmentCallouts(cleaned);
 
     final builders = <String, MarkdownElementBuilder>{
@@ -612,10 +649,11 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen> {
   }
 
   Future<void> _loadInlineCheck() async {
+    if (_staleLessonNotFound) return;
     try {
       final list = await ref
           .read(practiceServiceProvider)
-          .getExercisesForLesson(widget.lessonId, inlineOnly: true);
+          .getExercisesForLesson(_effectiveLessonId, inlineOnly: true);
       final inline = list.where((e) => e.inlineCheck).firstOrNull;
       if (mounted && inline != null) {
         setState(() => _inlineExercise = inline);

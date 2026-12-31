@@ -87,7 +87,7 @@ void main() {
 
     expect(find.textContaining('FormatException'), findsNothing);
     expect(
-      find.text('Une erreur technique est survenue. Veuillez réessayer plus tard.'),
+      find.text('Une erreur est survenue. Veuillez réessayer dans quelques instants.'),
       findsOneWidget,
     );
   });

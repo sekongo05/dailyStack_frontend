@@ -73,7 +73,12 @@ void main() {
                 ),
                 MentalDiagramCard(
                   diagramText:
-                      '[Client Mobile] ---> [API Gateway] ---> [Service Commande] ---> [PostgreSQL]',
+                      'Réception requête\n   |\n   +--> Jeton absent ? ----> 401 Unauthorized\n   +--> Rôle insuffisant ? -> 403 Forbidden',
+                  accentColor: Colors.blue,
+                ),
+                MentalDiagramCard(
+                  diagramText:
+                      'Client          Serveur\n  |--- POST /pay --->|--- INSERT ---|\n  |<-- 201 OK -------|',
                   accentColor: Colors.blue,
                 ),
                 AssessmentQuestionCard(
