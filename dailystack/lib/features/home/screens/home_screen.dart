@@ -293,6 +293,12 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   _LevelMissionBanner(summary: bootstrap?.progressSummary),
                   const SizedBox(height: AppSpacing.sm),
+                  _HomeQuickActions(
+                    onOpenLearning: () => context.go('/learning'),
+                    onOpenPlacement: () =>
+                        context.push('/exams/spring-boot-placement'),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   const NotificationOptInCard(),
                   const PwaInstallBanner(),
                   const SizedBox(height: AppSpacing.lg),
@@ -886,7 +892,7 @@ class _TodayLessonHero extends StatelessWidget {
                 ? 'Révision du jour'
                 : 'Leçon du jour';
     final subtitleMeta =
-        '${DailyLessonSummary.levelLabel(lesson.level)} · Java & Spring Boot';
+        '${DailyLessonSummary.levelLabel(lesson.level)} · Quiz ≥ 70 % pour valider';
     final isCompact = MediaQuery.sizeOf(context).width < 400;
 
     return Container(
@@ -945,7 +951,39 @@ class _TodayLessonHero extends StatelessWidget {
                         color: tokens.onBrand,
                       ),
                     ),
-                    if (isInProgress) ...[
+                    if (isCompleted) ...[
+                      const SizedBox(height: AppSpacing.sm + 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.onBrand.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 15,
+                              color: tokens.onBrand,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Prochaine leçon débloquée demain à 00h00',
+                                style: context.text.labelSmall?.copyWith(
+                                  color: tokens.onBrand,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else if (isInProgress) ...[
                       const SizedBox(height: AppSpacing.md),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -1115,6 +1153,96 @@ class _LevelMissionBanner extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HomeQuickActions extends StatelessWidget {
+  final VoidCallback onOpenLearning;
+  final VoidCallback onOpenPlacement;
+
+  const _HomeQuickActions({
+    required this.onOpenLearning,
+    required this.onOpenPlacement,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Row(
+      children: [
+        Expanded(
+          child: SurfaceCard(
+            onTap: onOpenLearning,
+            padding: const EdgeInsets.all(AppSpacing.sm + 4),
+            child: Row(
+              children: [
+                IconTile(
+                  icon: LucideIcons.bookOpen,
+                  color: tokens.brand,
+                  size: 36,
+                ),
+                const SizedBox(width: AppSpacing.sm + 2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Parcours',
+                        style: context.text.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Chapitres & examens',
+                        style: context.text.bodySmall?.copyWith(fontSize: 11.5),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: SurfaceCard(
+            onTap: onOpenPlacement,
+            padding: const EdgeInsets.all(AppSpacing.sm + 4),
+            child: Row(
+              children: [
+                IconTile(
+                  icon: LucideIcons.rocket,
+                  color: AppColors.backend,
+                  size: 36,
+                ),
+                const SizedBox(width: AppSpacing.sm + 2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Spring Boot',
+                        style: context.text.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Test de placement',
+                        style: context.text.bodySmall?.copyWith(fontSize: 11.5),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

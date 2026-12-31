@@ -189,8 +189,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             _UserHeaderCard(profile: _profile!),
                             if (_profile!.badges.isNotEmpty) ...[
                               const SizedBox(height: AppSpacing.lg),
-                              const SectionHeader(
+                              SectionHeader(
                                 title: 'Badges & Certifications',
+                                actionLabel:
+                                    '${_profile!.badges.where((b) => b.unlocked).length}/${_profile!.badges.length}',
                               ),
                               _BadgesGrid(badges: _profile!.badges),
                             ],
@@ -240,6 +242,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             const SizedBox(height: AppSpacing.sm + 2),
                             SurfaceCard(
+                              onTap: () =>
+                                  context.push('/exams/spring-boot-placement'),
+                              child: Row(
+                                children: [
+                                  const IconTile(
+                                    icon: Icons.rocket_launch_rounded,
+                                    color: AppColors.backend,
+                                    size: 38,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Test de placement Spring Boot',
+                                          style: context.text.titleSmall,
+                                        ),
+                                        Text(
+                                          'Vous maîtrisez déjà Java ? Débloquez Spring Boot (≥ 70 %)',
+                                          style: context.text.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: tokens.textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm + 2),
+                            SurfaceCard(
                               onTap: () => context.push('/guide'),
                               child: Row(
                                 children: [
@@ -259,7 +296,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           style: context.text.titleSmall,
                                         ),
                                         Text(
-                                          'Leçons, quiz, série et boucliers expliqués',
+                                          '1 leçon/jour, quiz 70 %, flammes, Beans et examens',
                                           style: context.text.bodySmall,
                                         ),
                                       ],
@@ -315,7 +352,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   SwitchListTile(
                                     title: const Text('Leçon du jour'),
                                     subtitle: const Text(
-                                      'Rappel quotidien (10h00 par défaut) + alerte 20h00',
+                                      'Aucun rappel si déjà validée · Alerte 20h00 si flamme en danger',
                                     ),
                                     value: _notifyDailyLesson,
                                     onChanged: (v) => setState(() {

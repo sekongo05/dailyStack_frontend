@@ -26,12 +26,12 @@ class GuideScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Votre routine en 5 minutes par jour',
+                    'Votre routine quotidienne DailyStack',
                     style: context.text.headlineSmall,
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'DailyStack est conçu pour vous faire progresser chaque jour en Java et Spring Boot, sans surcharge.',
+                    'Une leçon ciblée chaque jour pour progresser durablement en Java et Spring Boot, du Niveau 1 à 5.',
                     style: context.text.bodyMedium?.copyWith(
                       color: context.palette.textMuted,
                     ),
@@ -41,36 +41,36 @@ class GuideScreen extends StatelessWidget {
                     step: '01',
                     icon: LucideIcons.calendarCheck,
                     color: AppColors.brand,
-                    title: 'Une leçon ciblée chaque jour',
+                    title: 'Une leçon débloquée par jour à 00h00',
                     body:
-                        'Votre parcours suit le domaine choisi (Java, Spring Boot ou les deux). Les leçons sont découpées en cartes courtes avec analogie simple, comparateur de code et question d’entretien.',
+                        'La leçon suivante s’ouvre uniquement si la précédente est validée et qu’un nouveau jour a commencé selon votre fuseau horaire (vérifié côté serveur).',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const _GuideStepCard(
                     step: '02',
-                    icon: LucideIcons.graduationCap,
+                    icon: LucideIcons.badgeCheck,
                     color: AppColors.backend,
-                    title: 'Validez les défis pour monter de niveau',
+                    title: 'Quiz rigoureux : 70 % minimum',
                     body:
-                        'Tout le monde démarre au Niveau 1 (Amateur). Réussissez au moins 60 % des défis tactiles (avec rattrapage automatique en fin de séance) pour valider la leçon et débloquer le niveau suivant.',
+                        'Chaque leçon se conclut par un test de 7 questions. En dessous de 70 %, les tentatives sont illimitées après relecture obligatoire de la leçon.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const _GuideStepCard(
                     step: '03',
-                    icon: LucideIcons.brain,
-                    color: AppColors.backend,
-                    title: 'Révisions au bon moment',
+                    icon: LucideIcons.award,
+                    color: AppColors.brandBright,
+                    title: 'Examens de chapitre, Badges & +50 Beans',
                     body:
-                        'Les notions vues reviennent automatiquement dans votre file de révision (1, 3, 6 jours…) juste avant que vous ne les oubliiez, selon vos réponses.',
+                        'Validez l’examen final de chaque chapitre (≥ 70 %) pour débloquer le suivant, gagner un badge sur votre profil et +50 Beans. En cas d’échec, révisez les leçons ratées et repassez le lendemain.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const _GuideStepCard(
                     step: '04',
                     icon: LucideIcons.flame,
                     color: AppColors.streak,
-                    title: 'Flamme, Braise & Forge à Boucliers',
+                    title: 'Flammes, Beans & Accès Spring Boot',
                     body:
-                        'Votre flamme évolue selon votre régularité (Étincelle, Stable, Forge, Maître). En cas d’oubli sans bouclier, le mode Braise vous laisse 24h pour sauver votre série via un Défi Hotfix (leçon + quiz ≥ 80 %). Forgez des boucliers avec 3 éclats (quiz 100 %, révision espacée, palier 3 jours) et planifiez 1 jour de repos hebdomadaire dans votre Profil.',
+                        'Validez avant 23h59 pour garder votre flamme (sinon elle s’éteint, mais votre record reste affiché). Vos Beans sont multipliés par ×1.5 dès 10 flammes et ×2.0 dès 30. Rappel intelligent à 10h00 (modifiable) + alerte à 20h00. Déjà fort en Java ? Passez le Test de placement Spring Boot (≥ 70 %).',
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(
