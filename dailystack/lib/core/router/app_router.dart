@@ -232,47 +232,40 @@ class _MainShell extends ConsumerWidget {
     }
 
     return Scaffold(
-      extendBody: true,
+      extendBody: false,
       body: content,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Container(
-            height: 66,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: context.tokens.dockBackground,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: context.tokens.dockBorder,
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: context.tokens.cardShadowAlpha.clamp(0.04, 0.14),
-                  ),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: context.tokens.dockBackground,
+          border: Border(
+            top: BorderSide(
+              color: context.tokens.dockBorder,
+              width: 1,
             ),
-            child: Row(
-              children: [
-                for (int i = 0; i < _destinations.length; i++)
-                  Expanded(
-                    child: _ObsidianDockItem(
-                      icon: _destinations[i].icon,
-                      label: _destinations[i].label,
-                      selected: navigationShell.currentIndex == i,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        _onSelect(i);
-                      },
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 64,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  for (int i = 0; i < _destinations.length; i++)
+                    Expanded(
+                      child: _ObsidianDockItem(
+                        icon: _destinations[i].icon,
+                        label: _destinations[i].label,
+                        selected: navigationShell.currentIndex == i,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          _onSelect(i);
+                        },
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
