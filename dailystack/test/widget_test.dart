@@ -67,7 +67,7 @@ void main() {
     );
 
     expect(
-      find.text('Données stockées localement - en attente de synchronisation'),
+      find.text('Progrès gardés au chaud • Envoi dès le retour du réseau'),
       findsOneWidget,
     );
   });
