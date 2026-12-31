@@ -231,6 +231,9 @@ class _MainShell extends ConsumerWidget {
       );
     }
 
+    final bottomInset =
+        (MediaQuery.paddingOf(context).bottom * 0.35).clamp(0.0, 10.0);
+
     return Scaffold(
       extendBody: false,
       body: content,
@@ -244,28 +247,26 @@ class _MainShell extends ConsumerWidget {
             ),
           ),
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 64,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  for (int i = 0; i < _destinations.length; i++)
-                    Expanded(
-                      child: _ObsidianDockItem(
-                        icon: _destinations[i].icon,
-                        label: _destinations[i].label,
-                        selected: navigationShell.currentIndex == i,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          _onSelect(i);
-                        },
-                      ),
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: SizedBox(
+          height: 58,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              children: [
+                for (int i = 0; i < _destinations.length; i++)
+                  Expanded(
+                    child: _ObsidianDockItem(
+                      icon: _destinations[i].icon,
+                      label: _destinations[i].label,
+                      selected: navigationShell.currentIndex == i,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        _onSelect(i);
+                      },
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
